@@ -143,7 +143,8 @@
       "postback": "Postback event",
       "imageLoading": "กำลังโหลดรูป…",
       "imageEnlarge": "กดเพื่อขยายรูป",
-      "unsupported": "ไฟล์แนบ (ยังไม่รองรับ)"
+      "unsupported": "ไฟล์แนบ (ยังไม่รองรับ)",
+      "imageAltSent": "รูปภาพที่แอดมินส่ง"
     },
     "status": {
       "waiting_admin": "รอแอดมินตอบ",
@@ -206,7 +207,15 @@
     },
     "customerInfo": "ข้อมูลลูกค้า",
     "facebookUser": "ผู้ใช้ Facebook",
-    "adminLabel": "แอดมิน"
+    "adminLabel": "แอดมิน",
+    "image": {
+      "attach": "แนบรูปภาพ",
+      "remove": "เอารูปออก",
+      "previewAlt": "รูปที่จะส่ง",
+      "invalidType": "รองรับเฉพาะไฟล์ JPEG, PNG, WebP หรือ GIF",
+      "tooLarge": "รูปต้องมีขนาดไม่เกิน 5MB",
+      "sendFailed": "ส่งรูปไม่สำเร็จ"
+    }
   },
   "customerTest": {
     "newChat": "เริ่มแชทใหม่",

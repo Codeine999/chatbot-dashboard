@@ -6,6 +6,7 @@ import { UserAvatar } from "@/features/user/components/UserVisuals";
 import { useSearchParams } from "react-router-dom";
 import { ArrowUp, ChevronDown, ChevronLeft, Ellipsis, ImageIcon, LayoutGrid, Smile } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { SearchIcon, SidebarToggleIcon } from "@/components/navbar/icons";
 import { BotModeSelect } from "./components/BotModeSelect";
 import { CustomerPanel } from "./components/CustomerPanel";
@@ -28,8 +29,11 @@ import {
   useImageMediaRefresh,
   useMarkLineConversationRead,
   usePollConversationMessages,
+  useSendChatImage,
   useSendLineMessage,
 } from "./hooks/useLineChat";
+import { ImageAttachment } from "./components/ImageAttachment";
+import { CHAT_IMAGE_ACCEPT, validateChatImage } from "./utils/chatImage";
 import {
   useMarkConversationNotificationsAsRead,
   useNotifications,
@@ -122,6 +126,10 @@ function MessageContent({
   const { t } = useTranslation("chat");
   const [previewOpen, setPreviewOpen] = useState(false);
   const type = normalizeType(message.messageType);
+  // รูปที่แอดมินส่งไม่ใช่ "รูปจากลูกค้า"
+  const imageAlt = t(
+    message.sender.toUpperCase() === "USER" ? "line.message.imageAlt" : "line.message.imageAltSent"
+  );
 
   if (type === "IMAGE") {
     return message.mediaUrl ? (
@@ -135,7 +143,7 @@ function MessageContent({
         >
           <img
             src={message.mediaUrl}
-            alt={t("line.message.imageAlt")}
+            alt={imageAlt}
             loading="lazy"
             onError={onImageError}
             className="max-h-72 rounded-xl object-cover"
@@ -144,11 +152,11 @@ function MessageContent({
 
         <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
           <DialogContent className="flex max-h-[92vh] w-auto max-w-[92vw] items-center justify-center p-2 sm:max-w-[92vw]">
-            <DialogTitle className="sr-only">{t("line.message.imageAlt")}</DialogTitle>
+            <DialogTitle className="sr-only">{imageAlt}</DialogTitle>
             <DialogDescription className="sr-only">{t("line.message.imageEnlarge")}</DialogDescription>
             <img
               src={message.mediaUrl}
-              alt={t("line.message.imageAlt")}
+              alt={imageAlt}
               onError={onImageError}
               className="max-h-[calc(92vh-1rem)] max-w-full rounded-md object-contain"
             />
@@ -368,6 +376,9 @@ export const LineChat = () => {
   const [searchParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState("");
   const [reply, setReply] = useState("");
+  /** รูปที่เลือกไว้รอส่ง: clientRequestId ผูกกับรูปนี้ กดส่งซ้ำหลังล้มเหลวจึงไม่ส่งซ้ำ */
+  const [attachment, setAttachment] = useState<{ file: File; clientRequestId: string } | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   // ไม่มีปุ่มพับแถบรายการแล้ว (ตามดีไซน์ Inbox) แต่คงโครงสร้างโหมดพับไว้เผื่อกลับมาใช้
   const isInboxOpen = true;
   const [isInfoOpen, setIsInfoOpen] = useState(true);
@@ -530,6 +541,26 @@ export const LineChat = () => {
 
   const messagesQuery = useConversationMessages(selectedConversation?.id, selectedConversation?.platform);
   const sendMessageMutation = useSendLineMessage(selectedConversation?.id, selectedConversation?.platform);
+  const sendImageMutation = useSendChatImage(selectedConversation?.id, selectedConversation?.platform);
+  const isSending = sendMessageMutation.isPending || sendImageMutation.isPending;
+
+  // รูปที่เลือกไว้เป็นของห้องนี้เท่านั้น เปลี่ยนห้องแล้วต้องไม่ถูกส่งไปหาลูกค้าอีกคน
+  useEffect(() => {
+    setAttachment(null);
+    sendImageMutation.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedConversation?.id]);
+
+  const attachImage = (file: File | undefined) => {
+    if (!file) return;
+    const error = validateChatImage(file);
+    if (error) {
+      toast.error(t(error));
+      return;
+    }
+    sendImageMutation.reset();
+    setAttachment({ file, clientRequestId: crypto.randomUUID() });
+  };
   // presence: แสดงว่าใครกำลังเปิดห้อง/กำลังพิมพ์ (แสดงผลอย่างเดียว ไม่บล็อกการส่ง)
   usePresenceSession();
   const presenceChannel = toPresenceChannel(selectedConversation?.platform);
@@ -589,19 +620,34 @@ export const LineChat = () => {
     });
   };
 
-  const sendReply = async () => {
-    const text = reply.trim();
-    if (!text || !selectedConversation || sendMessageMutation.isPending) return;
-
-    presenceDraft.stop();
-    await sendMessageMutation.mutateAsync(text);
-    setReply("");
-
+  const scrollToBottom = () =>
     requestAnimationFrame(() => {
       if (messageListRef.current) {
         messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
       }
     });
+
+  /** มีรูปส่งรูปก่อน แล้วค่อยส่งข้อความ (LINE/Messenger แสดงเป็นสองข้อความแยกกัน) */
+  const sendReply = async () => {
+    const text = reply.trim();
+    if ((!text && !attachment) || !selectedConversation || isSending) return;
+
+    presenceDraft.stop();
+    if (attachment) {
+      try {
+        await sendImageMutation.mutateAsync(attachment);
+      } catch {
+        // แจ้งผ่าน toast แล้ว เก็บรูปและข้อความไว้ให้กดส่งใหม่
+        return;
+      }
+      setAttachment(null);
+      scrollToBottom();
+    }
+    if (text) {
+      await sendMessageMutation.mutateAsync(text);
+      setReply("");
+      scrollToBottom();
+    }
   };
 
   const handleReplyKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -969,6 +1015,15 @@ export const LineChat = () => {
           <footer className="mx-auto w-full max-w-[880px] shrink-0 px-4 pb-4 sm:px-6 sm:pb-6">
             <RoomPresenceBar channel={presenceChannel} conversationId={selectedConversation?.id} />
             <div className="flex flex-col gap-1.5 rounded-2xl border bg-background py-2.5 pl-4 pr-3 shadow-[rgba(0,0,0,0.04)_0px_4px_14px]">
+              {attachment && (
+                <div className="pb-1 pt-2">
+                  <ImageAttachment
+                    file={attachment.file}
+                    disabled={sendImageMutation.isPending}
+                    onRemove={() => setAttachment(null)}
+                  />
+                </div>
+              )}
               <Textarea
                 value={reply}
                 onChange={(event) => {
@@ -977,26 +1032,57 @@ export const LineChat = () => {
                 }}
                 onBlur={() => presenceDraft.stop()}
                 onKeyDown={handleReplyKeyDown}
-                disabled={!selectedConversation || sendMessageMutation.isPending}
+                onPaste={(event) => {
+                  const file = Array.from(event.clipboardData.files).find((item) => item.type.startsWith("image/"));
+                  if (!file) return;
+                  event.preventDefault();
+                  attachImage(file);
+                }}
+                disabled={!selectedConversation || isSending}
                 placeholder={t("line.replyPlaceholder")}
                 aria-label={t("line.replyPlaceholder")}
                 rows={2}
                 className="max-h-32 min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-1 text-[15px] leading-normal shadow-none focus-visible:ring-0 dark:bg-transparent md:text-[15px]"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="size-1.5 rounded-full bg-[#16a34a]" />
-                  {t("line.connected")}
-                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept={CHAT_IMAGE_ACCEPT}
+                    className="hidden"
+                    onChange={(event) => {
+                      attachImage(event.target.files?.[0]);
+                      // เลือกรูปเดิมซ้ำได้หลังเอาออก
+                      event.target.value = "";
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => imageInputRef.current?.click()}
+                    disabled={!selectedConversation || isSending}
+                    aria-label={t("line.image.attach")}
+                    title={t("line.image.attach")}
+                    className="size-8 rounded-full text-muted-foreground hover:text-foreground"
+                  >
+                    <ImageIcon className="size-4" />
+                  </Button>
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="size-1.5 rounded-full bg-[#16a34a]" />
+                    {t("line.connected")}
+                  </span>
+                </div>
                 <div className="flex items-center gap-2.5">
                   <span className="hidden text-xs text-muted-foreground sm:inline">{t("line.sendHint")}</span>
                   <Button
                     onClick={sendReply}
-                    disabled={!reply.trim() || !selectedConversation || sendMessageMutation.isPending}
+                    disabled={(!reply.trim() && !attachment) || !selectedConversation || isSending}
                     className="h-[38px] rounded-full bg-foreground pl-3.5 pr-4 text-sm text-background hover:bg-foreground/85"
                   >
                     <ArrowUp className="size-3.5" strokeWidth={2.2} />
-                    {sendMessageMutation.isPending ? t("line.sending") : t("line.send")}
+                    {isSending ? t("line.sending") : t("line.send")}
                   </Button>
                 </div>
               </div>

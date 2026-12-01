@@ -1,4 +1,5 @@
 import { api } from "@/api/api";
+import { CHAT_IMAGE_TIMEOUT_MS, toChatImageForm } from "../utils/chatImage";
 import type {
   BotModeResponse,
   LineChatHistory,
@@ -98,6 +99,25 @@ export const lineChatApi = {
       { text, clientRequestId }
     );
 
+    return res.data;
+  },
+
+  /** ส่งรูปให้ลูกค้า ใช้ clientRequestId เดิมซ้ำได้ backend จะไม่อัปโหลดและไม่ส่งซ้ำ */
+  sendImage: async ({
+    conversationId,
+    file,
+    clientRequestId,
+  }: {
+    conversationId: string;
+    file: File;
+    clientRequestId: string;
+  }): Promise<LineChatHistory> => {
+    const res = await api.post<LineChatHistory>(
+      `/line/conversations/${conversationId}/images`,
+      toChatImageForm(file, clientRequestId),
+      // ให้ browser ใส่ boundary เอง ถ้าตั้ง Content-Type ทับ backend จะ parse ไม่ออก
+      { headers: { "Content-Type": undefined }, timeout: CHAT_IMAGE_TIMEOUT_MS }
+    );
     return res.data;
   },
 

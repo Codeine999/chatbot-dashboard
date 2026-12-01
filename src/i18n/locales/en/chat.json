@@ -144,7 +144,8 @@
       "postback": "Postback event",
       "imageLoading": "Loading image…",
       "imageEnlarge": "Click to enlarge image",
-      "unsupported": "Attachment (not supported yet)"
+      "unsupported": "Attachment (not supported yet)",
+      "imageAltSent": "Image sent by an admin"
     },
     "status": {
       "waiting_admin": "Waiting for admin",
@@ -207,7 +208,15 @@
     },
     "customerInfo": "Customer info",
     "facebookUser": "Facebook user",
-    "adminLabel": "Admin"
+    "adminLabel": "Admin",
+    "image": {
+      "attach": "Attach image",
+      "remove": "Remove image",
+      "previewAlt": "Image to send",
+      "invalidType": "Only JPEG, PNG, WebP or GIF files are supported",
+      "tooLarge": "The image must be 5MB or smaller",
+      "sendFailed": "Could not send the image"
+    }
   },
   "customerTest": {
     "newChat": "New chat",

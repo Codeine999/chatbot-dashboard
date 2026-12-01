@@ -9,6 +9,7 @@ import type {
   ResumeBotResponse,
 } from "../types/lineChat.type";
 import type { ConversationPage } from "./lineChat.service";
+import { CHAT_IMAGE_TIMEOUT_MS, toChatImageForm } from "../utils/chatImage";
 
 /**
  * Facebook Messenger inbox: backend เก็บห้องของช่องทางที่ไม่ใช่ LINE ในตาราง channel*
@@ -162,6 +163,24 @@ export const facebookChatApi = {
         text,
         clientRequestId,
       },
+    );
+    return toFacebookMessage(res.data);
+  },
+
+  /** ส่งรูปผ่าน Messenger (ส่งได้ภายใน 24 ชั่วโมงหลังลูกค้าทักล่าสุด เหมือนข้อความ) */
+  sendImage: async ({
+    conversationId,
+    file,
+    clientRequestId,
+  }: {
+    conversationId: string;
+    file: File;
+    clientRequestId: string;
+  }): Promise<LineChatHistory> => {
+    const res = await api.post<ChannelMessage>(
+      `${BASE}/${conversationId}/images`,
+      toChatImageForm(file, clientRequestId),
+      { headers: { "Content-Type": undefined }, timeout: CHAT_IMAGE_TIMEOUT_MS },
     );
     return toFacebookMessage(res.data);
   },

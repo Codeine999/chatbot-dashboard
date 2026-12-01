@@ -169,8 +169,29 @@ export function usePollConversationMessages(
   }, [conversationId, platform, queryClient]);
 }
 
-export function useSendLineMessage(conversationId?: string, platform?: ConversationPlatform) {
+/** ข้อความที่แอดมินเพิ่งส่ง ใส่ท้ายหน้าล่าสุดทันที ไม่รอ poll (poll ตัดซ้ำตาม id อยู่แล้ว) */
+function useAppendSentMessage(conversationId?: string, platform?: ConversationPlatform) {
   const queryClient = useQueryClient();
+
+  return (message: LineChatHistory) => {
+    queryClient.setQueryData(
+      ["line-conversation-messages", conversationId],
+      (current: InfiniteData<LineChatHistory[]> | undefined) => {
+        if (!current?.pages?.length) return current;
+        if (current.pages.some((page) => page.some((item) => item.id === message.id))) return current;
+
+        return {
+          ...current,
+          pages: current.pages.map((page, index) => (index === 0 ? [...page, message] : page)),
+        };
+      }
+    );
+    void queryClient.invalidateQueries({ queryKey: conversationsKey(platform) });
+  };
+}
+
+export function useSendLineMessage(conversationId?: string, platform?: ConversationPlatform) {
+  const appendSent = useAppendSentMessage(conversationId, platform);
 
   return useMutation({
     mutationFn: (text: string) =>
@@ -179,21 +200,27 @@ export function useSendLineMessage(conversationId?: string, platform?: Conversat
         text,
         clientRequestId: crypto.randomUUID(),
       }),
-    onSuccess: (message) => {
-      queryClient.setQueryData(
-        ["line-conversation-messages", conversationId],
-        (current: any) => {
-          if (!current?.pages?.length) return current;
+    onSuccess: appendSent,
+  });
+}
 
-          return {
-            ...current,
-            pages: current.pages.map((page: any[], index: number) =>
-              index === 0 ? [...page, message] : page
-            ),
-          };
-        }
-      );
-      queryClient.invalidateQueries({ queryKey: conversationsKey(platform) });
+/**
+ * ส่งรูปของแอดมิน clientRequestId มาจากตอนเลือกรูป กดส่งซ้ำหลังล้มเหลว
+ * backend จึงส่งรูปเดิมโดยไม่อัปโหลดหรือส่งซ้ำ
+ */
+export function useSendChatImage(conversationId?: string, platform?: ConversationPlatform) {
+  const appendSent = useAppendSentMessage(conversationId, platform);
+
+  return useMutation({
+    mutationFn: ({ file, clientRequestId }: { file: File; clientRequestId: string }) =>
+      inboxApi(platform).sendImage({
+        conversationId: conversationId ?? "",
+        file,
+        clientRequestId,
+      }),
+    onSuccess: appendSent,
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, i18n.t("chat:line.image.sendFailed")));
     },
   });
 }
