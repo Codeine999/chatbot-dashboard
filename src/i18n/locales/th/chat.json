@@ -113,7 +113,7 @@
     "lastActive": "ใช้งานล่าสุด {{time}}",
     "loadingOlder": "กำลังโหลดข้อความก่อนหน้า...",
     "replyPlaceholder": "พิมพ์ข้อความตอบกลับ...",
-    "connected": "เชื่อมต่อกับ LINE conversation API แล้ว",
+    "connected": "เชื่อมต่อกับ {{channel}} conversation API แล้ว",
     "sending": "กำลังส่ง...",
     "send": "ส่ง",
     "sendFailed": "ส่งข้อความไม่สำเร็จ",
@@ -212,6 +212,7 @@
       "attach": "แนบรูปภาพ",
       "remove": "เอารูปออก",
       "previewAlt": "รูปที่จะส่ง",
+      "dropHint": "วางรูปที่นี่เพื่อแนบ",
       "invalidType": "รองรับเฉพาะไฟล์ JPEG, PNG, WebP หรือ GIF",
       "tooLarge": "รูปต้องมีขนาดไม่เกิน {{max}}MB",
       "empty": "ไฟล์รูปว่างเปล่า",
@@ -234,9 +235,9 @@
         "noRecipient": "ไม่พบผู้รับของห้องนี้",
         "platformRejected": "Messenger ไม่รับรูปนี้ ({{code}})",
         "notDelivered": "ส่งไม่สำเร็จ ({{code}})",
-        "lineRejected": "LINE ไม่รับรูปนี้ ลองส่งรูปอื่น",
-        "lineUnknown": "ไม่แน่ใจว่ารูปถึงลูกค้าหรือยัง ตรวจสอบในห้องแชทก่อนส่งซ้ำ",
-        "lineRetrying": "LINE ยังไม่รับรูป ระบบจะลองส่งใหม่ให้อัตโนมัติ"
+        "rejected": "{{channel}} ไม่รับรูปนี้ ลองส่งรูปอื่น",
+        "unknown": "ไม่แน่ใจว่ารูปถึงลูกค้าหรือยัง ตรวจสอบในห้องแชทก่อนส่งซ้ำ",
+        "retrying": "{{channel}} ยังไม่รับรูป ระบบจะลองส่งใหม่ให้อัตโนมัติ"
       }
     }
   },

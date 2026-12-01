@@ -1,6 +1,7 @@
 import axios from "axios";
 import i18n from "@/i18n";
 import { getApiErrorMessage } from "@/api/api";
+import type { ConversationPlatform } from "../types/lineChat.type";
 
 const t = (key: string, values?: Record<string, unknown>) => i18n.t(`chat:line.image.error.${key}`, values);
 
@@ -45,13 +46,17 @@ export function chatAttachmentErrorMessage(error: unknown): string {
 }
 
 /**
- * LINE ตอบ 200 แม้ส่งไม่ถึง (outbox จะลองใหม่เองหรือหยุด) จึงดูจาก sentStatus
- * คืน null เมื่อส่งสำเร็จ
+ * backend ตอบ 200 ได้แม้ส่งไม่ถึง (outbox จะลองใหม่เองหรือหยุด) จึงดูจาก sentStatus
+ * ข้อความต้องบอกชื่อช่องทางของห้องนั้น คืน null เมื่อส่งสำเร็จ
  */
-export function chatDeliveryStatusMessage(sentStatus: string | undefined): { level: "error" | "warning"; text: string } | null {
+export function chatDeliveryStatusMessage(
+  sentStatus: string | undefined,
+  platform: ConversationPlatform | undefined,
+): { level: "error" | "warning"; text: string } | null {
+  const channel = platform === "messenger" ? "Messenger" : "LINE";
   const status = sentStatus?.toLowerCase();
-  if (status === "failed") return { level: "error", text: t("lineRejected") };
-  if (status === "unknown") return { level: "warning", text: t("lineUnknown") };
-  if (status === "pending" || status === "sending") return { level: "warning", text: t("lineRetrying") };
+  if (status === "failed") return { level: "error", text: t("rejected", { channel }) };
+  if (status === "unknown") return { level: "warning", text: t("unknown") };
+  if (status === "pending" || status === "sending") return { level: "warning", text: t("retrying", { channel }) };
   return null;
 }

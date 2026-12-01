@@ -221,8 +221,8 @@ export function useSendChatImage(conversationId?: string, platform?: Conversatio
       }),
     onSuccess: (message) => {
       appendSent(message);
-      // LINE ตอบสำเร็จแม้รูปยังไม่ถึงลูกค้า จึงต้องดู sentStatus ด้วย
-      const problem = chatDeliveryStatusMessage(message.sentStatus);
+      // backend ตอบสำเร็จได้แม้รูปยังไม่ถึงลูกค้า จึงต้องดู sentStatus ด้วย
+      const problem = chatDeliveryStatusMessage(message.sentStatus, platform);
       if (problem) toast[problem.level](problem.text);
     },
     onError: (error) => {

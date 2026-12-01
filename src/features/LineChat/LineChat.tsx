@@ -32,6 +32,7 @@ import {
   useSendChatImage,
   useSendLineMessage,
 } from "./hooks/useLineChat";
+import { useFileDrop } from "./hooks/useFileDrop";
 import { ImageAttachment } from "./components/ImageAttachment";
 import { CHAT_IMAGE_ACCEPT, validateChatImage } from "./utils/chatImage";
 import {
@@ -561,6 +562,12 @@ export const LineChat = () => {
     sendImageMutation.reset();
     setAttachment({ file, clientRequestId: crypto.randomUUID() });
   };
+
+  // แนบได้ทีละรูป ถ้าไม่มีรูปเลยส่งไฟล์แรกไปให้ attachImage แจ้งว่าชนิดไม่รองรับ
+  const { isDragging, dropProps } = useFileDrop({
+    disabled: !selectedConversation || isSending,
+    onDrop: (files) => attachImage(files.find((file) => file.type.startsWith("image/")) ?? files[0]),
+  });
   // presence: แสดงว่าใครกำลังเปิดห้อง/กำลังพิมพ์ (แสดงผลอย่างเดียว ไม่บล็อกการส่ง)
   usePresenceSession();
   const presenceChannel = toPresenceChannel(selectedConversation?.platform);
@@ -911,10 +918,23 @@ export const LineChat = () => {
         </aside>
 
         <main
-          className={`min-h-0 min-w-0 w-full flex-col bg-background xl:flex ${
+          {...dropProps}
+          className={`relative min-h-0 min-w-0 w-full flex-col bg-background xl:flex ${
             isChatOpenOnMobile ? "flex" : "hidden"
           }`}
         >
+          {isDragging && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-20 bg-background/85 p-3"
+            >
+              <div className="flex h-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-foreground/30 text-foreground">
+                <ImageIcon className="size-8" strokeWidth={1.6} />
+                <p className="text-sm font-medium">{t("line.image.dropHint")}</p>
+              </div>
+            </div>
+          )}
+
           <header className="flex min-h-16 shrink-0 items-center border-b px-4 py-2.5 sm:px-6">
             {conversationHeader}
           </header>
@@ -1071,7 +1091,7 @@ export const LineChat = () => {
                   </Button>
                   <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span className="size-1.5 rounded-full bg-[#16a34a]" />
-                    {t("line.connected")}
+                    {t("line.connected", { channel: selectedConversation?.platform === "messenger" ? "Messenger" : "LINE" })}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5">

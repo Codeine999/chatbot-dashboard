@@ -114,7 +114,7 @@
     "lastActive": "Last active {{time}}",
     "loadingOlder": "Loading older messages...",
     "replyPlaceholder": "Type a reply...",
-    "connected": "Connected to LINE conversation API",
+    "connected": "Connected to {{channel}} conversation API",
     "sending": "Sending...",
     "send": "Send",
     "sendFailed": "Failed to send message",
@@ -213,6 +213,7 @@
       "attach": "Attach image",
       "remove": "Remove image",
       "previewAlt": "Image to send",
+      "dropHint": "Drop an image here to attach it",
       "invalidType": "Only JPEG, PNG, WebP or GIF files are supported",
       "tooLarge": "The image must be {{max}}MB or smaller",
       "empty": "The image file is empty",
@@ -235,9 +236,9 @@
         "noRecipient": "This room has no recipient",
         "platformRejected": "Messenger rejected this image ({{code}})",
         "notDelivered": "Not delivered ({{code}})",
-        "lineRejected": "LINE did not accept this image. Try another one",
-        "lineUnknown": "Not sure the image reached the customer. Check the chat before sending again",
-        "lineRetrying": "LINE has not accepted the image yet; it will be retried automatically"
+        "rejected": "{{channel}} did not accept this image. Try another one",
+        "unknown": "Not sure the image reached the customer. Check the chat before sending again",
+        "retrying": "{{channel}} has not accepted the image yet; it will be retried automatically"
       }
     }
   },
