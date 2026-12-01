@@ -33,6 +33,8 @@ export type AuthUser = {
   firstname: string;
   lastname: string;
   email: string;
+  /** session ที่ login ไว้ก่อนเพิ่ม field นี้จะยังไม่มีค่า จนกว่าจะโหลดโปรไฟล์ใหม่ */
+  phone?: string;
   role: AdminRole;
   /** "" เมื่อไม่มีรูป เพื่อให้ component ใช้ได้เลยโดยไม่ต้องเช็ค null */
   image: string;

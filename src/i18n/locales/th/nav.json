@@ -37,11 +37,6 @@
     "fallbackName": "Dashboard",
     "subtitle": "ระบบจัดการผู้ดูแล"
   },
-  "user": {
-    "profile": "โปรไฟล์",
-    "setting": "ตั้งค่า",
-    "logout": "ออกจากระบบ"
-  },
   "notification": {
     "title": "การแจ้งเตือน",
     "empty": "ยังไม่มีการแจ้งเตือน",

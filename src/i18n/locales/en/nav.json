@@ -37,11 +37,6 @@
     "fallbackName": "Dashboard",
     "subtitle": "Admin Management"
   },
-  "user": {
-    "profile": "Profile",
-    "setting": "Setting",
-    "logout": "Logout"
-  },
   "notification": {
     "title": "Notifications",
     "empty": "No notifications yet",

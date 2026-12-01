@@ -2,6 +2,13 @@ import axios from "axios";
 import { clearAuth, getAuthToken } from "@/features/auth/store/auth.store";
 import i18n, { getCurrentLanguage } from "@/i18n";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** 401 ของ request นี้ไม่ได้แปลว่า session หมดอายุ จึงห้าม logout */
+    skipAuthLogout?: boolean;
+  }
+}
+
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   timeout: 15000,
@@ -28,7 +35,7 @@ api.interceptors.response.use(
   (error) => {
     // handle common error here
     // เช่น 401 logout, 403 redirect, etc.
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && !error.config?.skipAuthLogout) {
       clearAuth();
     }
 

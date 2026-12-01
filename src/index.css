@@ -100,6 +100,23 @@ html, body {
   --color-token-admin: var(--token-admin);
   --color-chart-surface: var(--chart-surface);
 
+  /* ตั้งค่าบัญชีและเมนูบัญชี */
+  --color-acct-surface: var(--acct-surface);
+  --color-acct-sidebar: var(--acct-sidebar);
+  --color-acct-hover: var(--acct-hover);
+  --color-acct-border: var(--acct-border);
+  --color-acct-fg: var(--acct-fg);
+  --color-acct-fg-2: var(--acct-fg-2);
+  --color-acct-muted: var(--acct-muted);
+  --color-acct-faint: var(--acct-faint);
+  --color-acct-solid: var(--acct-solid);
+  --color-acct-solid-fg: var(--acct-solid-fg);
+  --color-acct-success: var(--acct-success);
+  --color-acct-strength: var(--acct-strength);
+  --color-acct-danger: var(--acct-danger);
+  --color-acct-warning: var(--acct-warning);
+  --color-acct-segment: var(--acct-segment);
+
   --color-inside: var(--inside);
   --color-mini: var(--mini);
   --color-add-button: var(--add-button);
@@ -170,6 +187,25 @@ html, body {
   --token-admin: #ea580c;
   /* สีพื้นที่ใช้เว้นร่อง 2px ระหว่างแท่งที่ซ้อนกัน */
   --chart-surface: #ffffff;
+
+  /* ตั้งค่าบัญชีและเมนูบัญชี: โทน zinc ตรงกับ mock */
+  --acct-surface: #ffffff;
+  --acct-sidebar: #fafafa;
+  --acct-hover: #f4f4f5;
+  --acct-border: #e4e4e7;
+  --acct-fg: #09090b;
+  --acct-fg-2: #52525b;
+  --acct-muted: #71717a;
+  --acct-faint: #a1a1aa;
+  --acct-solid: #18181b;
+  --acct-solid-fg: #fafafa;
+  --acct-success: #047857;
+  --acct-strength: #10b981;
+  --acct-danger: #dc2626;
+  --acct-warning: #f59e0b;
+  --acct-segment: #ffffff;
+  --acct-overlay: rgba(9, 9, 11, 0.55);
+  --acct-focus: rgba(24, 24, 27, 0.1);
 }
 
 .dark {
@@ -226,6 +262,25 @@ html, body {
   --token-line: #0d9488;
   --token-admin: #ea580c;
   --chart-surface: #262624;
+
+  /* mock มีแค่โหมดสว่าง ชุดนี้เทียบจากโทนมืดของแอป */
+  --acct-surface: #262624;
+  --acct-sidebar: #1f1e1d;
+  --acct-hover: #353432;
+  --acct-border: #3a3936;
+  --acct-fg: #f5f4ef;
+  --acct-fg-2: #c2c0b6;
+  --acct-muted: #9a978e;
+  --acct-faint: #6f6d66;
+  --acct-solid: #ecebe6;
+  --acct-solid-fg: #262624;
+  --acct-success: #34d399;
+  --acct-strength: #10b981;
+  --acct-danger: #f87171;
+  --acct-warning: #f59e0b;
+  --acct-segment: #4a4946;
+  --acct-overlay: rgba(0, 0, 0, 0.65);
+  --acct-focus: rgba(236, 235, 230, 0.14);
 }
 
 @layer base {

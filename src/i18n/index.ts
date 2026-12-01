@@ -9,6 +9,7 @@ import {
   type Language,
 } from "./config";
 
+import enAccount from "./locales/en/account.json";
 import enAdminTool from "./locales/en/adminTool.json";
 import enAdmins from "./locales/en/admins.json";
 import enAuth from "./locales/en/auth.json";
@@ -26,6 +27,7 @@ import enSettings from "./locales/en/settings.json";
 import enUsage from "./locales/en/usage.json";
 import enUsers from "./locales/en/users.json";
 
+import thAccount from "./locales/th/account.json";
 import thAdminTool from "./locales/th/adminTool.json";
 import thAdmins from "./locales/th/admins.json";
 import thAuth from "./locales/th/auth.json";
@@ -48,6 +50,7 @@ export const DEFAULT_NAMESPACE = "common";
 
 export const resources = {
   en: {
+    account: enAccount,
     adminTool: enAdminTool,
     admins: enAdmins,
     auth: enAuth,
@@ -66,6 +69,7 @@ export const resources = {
     users: enUsers,
   },
   th: {
+    account: thAccount,
     adminTool: thAdminTool,
     admins: thAdmins,
     auth: thAuth,
@@ -93,7 +97,7 @@ i18n
     fallbackLng: DEFAULT_LANGUAGE,
     supportedLngs: [...SUPPORTED_LANGUAGES],
     defaultNS: DEFAULT_NAMESPACE,
-    ns: ["adminTool", "admins", "auth", "bill", "chat", "common", "home", "knowledge", "nav", "order", "product", "report", "richMenu", "settings", "usage", "users"],
+    ns: ["account", "adminTool", "admins", "auth", "bill", "chat", "common", "home", "knowledge", "nav", "order", "product", "report", "richMenu", "settings", "usage", "users"],
 
     // "en-US" ที่ browser ส่งมาต้องถูกยุบเหลือ "en" ไม่งั้นหา resource ไม่เจอ
     load: "languageOnly",

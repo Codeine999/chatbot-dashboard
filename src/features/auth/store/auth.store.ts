@@ -9,6 +9,8 @@ type AuthState = {
   token: string | null;
   user: AuthUser | null;
   setAuth: (payload: LoginResponse) => void;
+  /** แก้ข้อมูลผู้ใช้ปัจจุบันโดยไม่แตะ token เช่นหลังบันทึกโปรไฟล์ */
+  updateUser: (patch: Partial<Omit<AuthUser, "id">>) => void;
   clearAuth: () => void;
 };
 
@@ -18,6 +20,7 @@ const toAuthUser = (admin: LoginResponse["admin"]): AuthUser => ({
   firstname: admin.firstname,
   lastname: admin.lastname,
   email: admin.email,
+  phone: admin.phone,
   role: admin.role,
   image: admin.image ?? "",
 });
@@ -30,6 +33,9 @@ export const useAuthStore = create<AuthState>()(
 
       setAuth: ({ accessToken, admin }) =>
         set({ token: accessToken, user: toAuthUser(admin) }),
+
+      updateUser: (patch) =>
+        set(({ user }) => ({ user: user ? { ...user, ...patch } : user })),
 
       clearAuth: () => set({ token: null, user: null }),
     }),
