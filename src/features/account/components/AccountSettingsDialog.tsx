@@ -35,7 +35,7 @@ const AccountSettingsContent = ({ tab, onTabChange, onClose }: ContentProps) => 
   const { profile } = useAccountIdentity();
   const myProfile = useSyncMyProfile();
   const form = useProfileForm();
-  const activeLabel = t(TABS.find((item) => item.id === tab).labelKey);
+  const activeLabel = t(TABS.find((item) => item.id === tab)?.labelKey ?? "dialog.profile");
 
   return (
     <>
@@ -92,7 +92,7 @@ const AccountSettingsContent = ({ tab, onTabChange, onClose }: ContentProps) => 
         </header>
 
         {tab === "profile" ? (
-          <ProfilePanel form={form} loadFailed={myProfile.isError} onCancel={onClose} />
+          <ProfilePanel form={form} loadFailed={myProfile.loadFailed} onCancel={onClose} />
         ) : (
           <SecurityPanel />
         )}
@@ -130,7 +130,7 @@ export const AccountSettingsDialog = ({ open, tab, onTabChange, onOpenChange }: 
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();
         }}
-        className="fixed top-1/2 left-1/2 z-50 flex h-[640px] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[820px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[12px] border border-acct-border bg-acct-surface text-left shadow-[0_24px_60px_rgba(0,0,0,0.28)] duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:flex-row"
+        className="fixed top-1/2 left-1/2 z-50 flex h-[675px] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[820px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[12px] border border-acct-border bg-acct-surface text-left shadow-[0_24px_60px_rgba(0,0,0,0.28)] duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:flex-row"
       >
         <AccountSettingsContent tab={tab} onTabChange={onTabChange} onClose={() => onOpenChange(false)} />
       </DialogPrimitive.Content>

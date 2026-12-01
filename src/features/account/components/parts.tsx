@@ -12,7 +12,7 @@ const accountButton = cva(
         outline:
           "border-acct-border bg-acct-surface text-acct-fg shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:bg-acct-hover",
         danger: "border-transparent bg-transparent text-acct-danger hover:bg-acct-hover",
-        solid: "border-transparent bg-acct-solid text-acct-solid-fg hover:bg-acct-solid/90",
+        solid: "border-transparent bg-primary text-primary-foreground hover:bg-primary/90",
       },
       size: {
         default: "h-9 px-3.5 text-sm",
@@ -40,13 +40,13 @@ export const Section = ({
   children,
 }: {
   title: string;
-  description: string;
+  description?: string;
   children: React.ReactNode;
 }) => (
   <section className="flex shrink-0 flex-col gap-4">
     <div className="flex flex-col gap-0.5">
       <h3 className="text-[15px] leading-normal tracking-normal text-acct-fg">{title}</h3>
-      <p className="text-[13px] leading-normal text-acct-muted">{description}</p>
+      {description && <p className="text-[13px] leading-normal text-acct-muted">{description}</p>}
     </div>
     {children}
   </section>

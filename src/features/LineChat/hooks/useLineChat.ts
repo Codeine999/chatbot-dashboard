@@ -302,7 +302,9 @@ export function useMarkLineConversationRead(
   conversationId: string | undefined,
   unreadCount: number | undefined,
   ready: boolean,
-  platform?: ConversationPlatform
+  platform?: ConversationPlatform,
+  /** false = เปิดห้องดูเฉย ๆ ไม่นับว่าอ่าน (เช่น dev เข้ามาตรวจระบบ) */
+  enabled = true
 ) {
   const queryClient = useQueryClient();
   const sentRef = useRef("");
@@ -310,7 +312,7 @@ export function useMarkLineConversationRead(
   const failuresRef = useRef(0);
 
   useEffect(() => {
-    if (!conversationId) return;
+    if (!conversationId || !enabled) return;
     // กลับเป็น 0 แล้ว: ถ้ามีข้อความใหม่จนได้ค่าเดิมซ้ำ (เช่น 2 -> 0 -> 2) ต้องยิงใหม่ได้
     if (!unreadCount) {
       sentRef.current = "";
@@ -336,7 +338,7 @@ export function useMarkLineConversationRead(
         sentRef.current = "";
         window.setTimeout(() => setRetryTick((tick) => tick + 1), 5000);
       });
-  }, [conversationId, unreadCount, ready, platform, queryClient, retryTick]);
+  }, [conversationId, unreadCount, ready, platform, enabled, queryClient, retryTick]);
 }
 
 const IMAGE_RETRY_MS = 2000;

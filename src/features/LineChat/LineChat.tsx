@@ -3,6 +3,7 @@ import i18n from "@/i18n";
 import { getIntlLocale } from "@/i18n/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { UserAvatar } from "@/features/user/components/UserVisuals";
+import { useAuthUser } from "@/features/auth/store/auth.store";
 import { useSearchParams } from "react-router-dom";
 import { ArrowUp, ChevronDown, ChevronLeft, Ellipsis, ImageIcon, LayoutGrid, Smile } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -375,6 +376,8 @@ function ConversationStatusBadge({ status }: { status: string }) {
 export const LineChat = () => {
   const { t } = useTranslation("chat");
   const [searchParams] = useSearchParams();
+  // dev เข้ามาตรวจระบบ เปิดห้องดูได้ แต่ไม่ล้างตัวเลขข้อความใหม่และแจ้งเตือนแทนทีมที่ดูแลจริง
+  const countsAsReader = useAuthUser()?.role !== "dev";
   const [selectedId, setSelectedId] = useState("");
   /** ข้อความร่างแยกตามห้อง สลับห้องแล้วของแต่ละห้องยังอยู่ และไม่ติดไปห้องอื่น */
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -535,6 +538,7 @@ export const LineChat = () => {
   // Opening a conversation clears any unread notification tied to it.
   useEffect(() => {
     if (
+      countsAsReader &&
       selectedConversation?.id &&
       unreadNotificationConversationIds.has(selectedConversation.id)
     ) {
@@ -585,7 +589,8 @@ export const LineChat = () => {
     selectedConversation?.id,
     selectedConversation?.unreadCount,
     messagesQuery.isSuccess,
-    selectedConversation?.platform
+    selectedConversation?.platform,
+    countsAsReader
   );
 
   const messages = useMemo(() => {
@@ -1111,10 +1116,6 @@ export const LineChat = () => {
                   >
                     <ImageIcon className="size-4" />
                   </Button>
-                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className="size-1.5 rounded-full bg-[#16a34a]" />
-                    {t("line.connected", { channel: selectedConversation?.platform === "messenger" ? "Messenger" : "LINE" })}
-                  </span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <span className="hidden text-xs text-muted-foreground sm:inline">{t("line.sendHint")}</span>

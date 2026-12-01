@@ -113,7 +113,6 @@
     "lastActive": "ใช้งานล่าสุด {{time}}",
     "loadingOlder": "กำลังโหลดข้อความก่อนหน้า...",
     "replyPlaceholder": "พิมพ์ข้อความตอบกลับ...",
-    "connected": "เชื่อมต่อกับ {{channel}} conversation API แล้ว",
     "sending": "กำลังส่ง...",
     "send": "ส่ง",
     "sendFailed": "ส่งข้อความไม่สำเร็จ",

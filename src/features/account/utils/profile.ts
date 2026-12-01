@@ -1,7 +1,5 @@
 import type { ProfileField, ProfileValues } from "../type";
 
-export const DISPLAY_NAME_MAX = 50;
-
 export type ProfileErrors = Partial<Record<ProfileField, string>>;
 
 /** กติกาตรงกับ UpdateAdminDto ฝั่ง backend คืน translation key ของ field ที่ไม่ผ่าน */
@@ -10,8 +8,6 @@ const RULES: Record<ProfileField, (value: string) => string | undefined> = {
     !value ? "auth:validation.firstNameRequired" : value.length > 100 ? "validation.max100" : undefined,
   lastName: (value) =>
     !value ? "auth:validation.lastNameRequired" : value.length > 100 ? "validation.max100" : undefined,
-  displayName: (value) =>
-    !value ? "validation.displayNameRequired" : value.length > DISPLAY_NAME_MAX ? "validation.displayNameMax" : undefined,
   username: (value) =>
     value.length < 3 ? "auth:validation.usernameMin" : value.length > 100 ? "validation.max100" : undefined,
   email: (value) =>

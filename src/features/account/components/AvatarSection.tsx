@@ -2,11 +2,10 @@ import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { useRemoveAvatar, useUploadAvatar } from "../hooks/useAccount";
-import { useAccountIdentity } from "../hooks/useAccountIdentity";
+import { useUploadAvatar } from "../hooks/useAccount";
 import { AccountAvatar } from "./AccountAvatar";
-import { CameraIcon, SpinnerIcon, TrashIcon, UploadIcon } from "./icons";
-import { AccountButton, Section } from "./parts";
+import { CameraIcon, SpinnerIcon } from "./icons";
+import { Section } from "./parts";
 
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 /** ตามข้อความใน mock — backend รับได้ถึง 5 MB */
@@ -14,11 +13,9 @@ const MAX_BYTES = 2 * 1024 * 1024;
 
 export const AvatarSection = () => {
   const { t } = useTranslation("account");
-  const { image } = useAccountIdentity();
   const upload = useUploadAvatar();
-  const remove = useRemoveAvatar();
   const inputRef = useRef<HTMLInputElement>(null);
-  const busy = upload.isPending || remove.isPending;
+  const busy = upload.isPending;
 
   const pickFile = () => inputRef.current?.click();
 
@@ -35,7 +32,7 @@ export const AvatarSection = () => {
 
   return (
     <Section title={t("photo.title")} description={t("photo.description")}>
-      <div className="flex items-center gap-[18px]">
+      <div className="flex flex-col items-center gap-2.5">
         <button
           type="button"
           onClick={pickFile}
@@ -54,24 +51,14 @@ export const AvatarSection = () => {
           </span>
         </button>
 
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex flex-wrap gap-2">
-            <AccountButton size="sm" onClick={pickFile} disabled={busy}>
-              <UploadIcon size={15} />
-              {t("photo.upload")}
-            </AccountButton>
-            <AccountButton
-              size="sm"
-              variant="danger"
-              onClick={() => remove.mutate()}
-              disabled={busy || !image}
-            >
-              <TrashIcon size={15} />
-              {t("photo.remove")}
-            </AccountButton>
-          </div>
-          <span className="text-xs leading-normal text-acct-muted">{t("photo.hint")}</span>
-        </div>
+        <button
+          type="button"
+          onClick={pickFile}
+          disabled={busy}
+          className="cursor-pointer text-[13px] font-medium text-acct-fg underline-offset-4 outline-none hover:underline focus-visible:underline disabled:cursor-default disabled:opacity-60"
+        >
+          {t("photo.upload")}
+        </button>
 
         <input
           ref={inputRef}

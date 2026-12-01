@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,11 +10,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useTheme } from "@/components/context/themeProvider";
-import { flatNavEntries } from "@/config/navigation";
 import { AccountAvatar } from "@/features/account/components/AccountAvatar";
 import { AccountSettingsDialog } from "@/features/account/components/AccountSettingsDialog";
 import {
-  CardIcon,
   LogoutIcon,
   ProfileIcon,
   ShieldIcon,
@@ -35,15 +32,11 @@ const ICON_CLASS = "text-acct-muted";
 const SEPARATOR_CLASS = "bg-acct-hover";
 const THEMES = ["light", "dark"] as const;
 
-/** สิทธิ์เห็นเมนู "ค่าใช้จ่าย" ยึดตาม config เดียวกับ sidebar */
-const BILL_ROLES = flatNavEntries.find((entry) => entry.url === "/bill")?.roles;
-
 export const UserMenu = () => {
   const { t } = useTranslation("account");
-  const navigate = useNavigate();
   const logout = useLogout();
   const { theme, setTheme } = useTheme();
-  const { profile, role } = useAccountIdentity();
+  const { profile } = useAccountIdentity();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
@@ -58,7 +51,6 @@ export const UserMenu = () => {
   }, []);
   useHotkey("p", useCallback(() => openAccount("profile"), [openAccount]), { shift: true });
 
-  const canSeeBill = !BILL_ROLES || BILL_ROLES.includes(role);
   // เหมือน SettingsDialog: ค่า system ถือเป็นสว่างจนกว่าผู้ใช้จะเลือกเอง
   const themeValue = theme === "dark" ? "dark" : "light";
 
@@ -98,12 +90,6 @@ export const UserMenu = () => {
             <ShieldIcon className={ICON_CLASS} />
             {t("menu.security")}
           </DropdownMenuItem>
-          {canSeeBill && (
-            <DropdownMenuItem className={ITEM_CLASS} onSelect={() => navigate("/bill")}>
-              <CardIcon className={ICON_CLASS} />
-              {t("menu.bill")}
-            </DropdownMenuItem>
-          )}
           {/* ภาษาและธีมของระบบอยู่ในป็อปอัปเดิม */}
           <DropdownMenuItem className={ITEM_CLASS} onSelect={() => setWorkspaceOpen(true)}>
             <WorkspaceIcon className={ICON_CLASS} />

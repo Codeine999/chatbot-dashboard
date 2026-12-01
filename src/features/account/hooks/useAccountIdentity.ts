@@ -1,17 +1,18 @@
 import { useAuthUser } from "@/features/auth/store/auth.store";
 import { resolveImageUrl } from "@/lib/url";
-import { useAccountMockStore } from "../store/accountMock.store";
-import type { ProfileValues } from "../type";
+import type { AccountProfile } from "../type";
 import { getInitials } from "../utils/profile";
+
+// ล้างข้อมูลจำลองที่อาจเคยเก็บค้างไว้ในเบราว์เซอร์จากเวอร์ชันก่อนหน้า
+try {
+  localStorage.removeItem("account-mock");
+} catch {
+  // ข้ามกรณีเข้าถึง storage ไม่ได้
+}
 
 /** ข้อมูลของผู้ใช้ปัจจุบันที่เมนูบัญชีและป็อปอัปตั้งค่าบัญชีใช้ร่วมกัน */
 export function useAccountIdentity() {
   const user = useAuthUser();
-  const mock = useAccountMockStore((state) => (user ? state.byUser[user.id] : undefined));
-
-  // PATCH /api/admin/:id เปิดให้เฉพาะสอง role นี้
-  const canSaveToServer = user?.role === "dev" || user?.role === "owner";
-  const overrides = canSaveToServer ? undefined : mock?.profile;
 
   const saved = {
     firstName: user?.firstname ?? "",
@@ -19,24 +20,19 @@ export function useAccountIdentity() {
     username: user?.username ?? "",
     email: user?.email ?? "",
     phone: user?.phone ?? "",
-    ...overrides,
   };
-  const profile: ProfileValues = {
+  const profile: AccountProfile = {
     ...saved,
-    displayName: mock?.displayName || saved.firstName || saved.username,
+    displayName: saved.firstName || saved.username,
   };
-
-  const hasImage = Boolean(user?.image) && user?.image !== mock?.hiddenImage;
 
   return {
     userId: user?.id ?? "",
     role: user?.role,
-    /** username จริงบน server (ไม่รวมค่าจำลอง) ใช้ยืนยันรหัสผ่าน */
+    /** username จริงบน server ใช้ยืนยันรหัสผ่าน */
     loginUsername: user?.username ?? "",
-    storedImage: user?.image ?? "",
-    image: hasImage ? resolveImageUrl(user?.image) : "",
+    image: user?.image ? resolveImageUrl(user.image) : "",
     initials: getInitials(profile.firstName, profile.lastName, profile.username),
     profile,
-    canSaveToServer,
   };
 }

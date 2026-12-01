@@ -4,9 +4,9 @@
   "overview": {
     "followers": "Followers",
     "followersNoHistory": "not enough history yet",
-    "followersDelta": "last 7 days",
+    "followersDelta": "LINE, last 7 days",
     "messagesSent": "Messages Sent",
-    "messagesPeriod": "in {{period}}",
+    "messagesPeriod": "all messages in {{period}}",
     "quotaUsed": "Message Quota Used",
     "thisMonth": "this month",
     "activeNow": "Active now",

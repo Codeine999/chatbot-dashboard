@@ -30,13 +30,11 @@
     "change": "Change profile photo",
     "upload": "Upload new photo",
     "remove": "Remove photo",
-    "hint": "PNG, JPG or WebP up to 2 MB · 400×400 px recommended",
     "typeError": "Only PNG, JPG or WebP files are supported",
     "sizeError": "The photo must be 2 MB or smaller"
   },
   "personal": {
     "title": "Personal information",
-    "description": "Your real name is used within the team. Customers see your display name in chats.",
     "firstName": "First name",
     "lastName": "Last name",
     "displayName": "Display name",
@@ -73,29 +71,10 @@
       "good": "Good",
       "strong": "Strong"
     },
-    "submit": "Change password",
-    "mockNote": "Admin-role accounts can't change their own password yet. This button is a simulation."
-  },
-  "forgot": {
-    "title": "Forgot your password?",
-    "description": "Send a reset link to {{email}}",
-    "action": "Send reset link"
-  },
-  "devices": {
-    "title": "Signed-in devices",
-    "description": "Sign out any device you don't recognise right away",
-    "name": "{{browser}} on {{os}}",
-    "current": "This device",
-    "mockCity": "Bangkok",
-    "activeNow": "Active now",
-    "daysAgo_one": "{{count}} day ago",
-    "daysAgo_other": "{{count}} days ago",
-    "signOut": "Sign out"
+    "submit": "Change password"
   },
   "validation": {
     "max100": "Must be 100 characters or fewer",
-    "displayNameRequired": "Enter a display name",
-    "displayNameMax": "The display name must be 50 characters or fewer",
     "currentRequired": "Enter your current password",
     "currentWrong": "The current password is incorrect",
     "passwordMax": "The password must be 128 characters or fewer",
@@ -106,18 +85,7 @@
     "profileFailed": "Could not save your profile",
     "photoUploaded": "Profile photo uploaded",
     "photoUploadFailed": "Could not upload the photo",
-    "photoRemoved": "Profile photo removed",
-    "photoRemoveFailed": "Could not remove the photo",
     "passwordChanged": "Password changed",
     "passwordFailed": "Could not change your password"
-  },
-  "mock": {
-    "title": "Simulated: not saved to the server",
-    "profile": "This is only stored in this browser",
-    "displayName": "The display name is only stored in this browser. Customers don't see it yet.",
-    "photoRemove": "The photo is only hidden in this browser's account menu",
-    "password": "Your real password is unchanged. Keep signing in with the old one.",
-    "resetLink": "Reset emails aren't available yet. No email was sent.",
-    "device": "This device is sample data. Nothing was signed out."
   }
 }

@@ -114,7 +114,6 @@
     "lastActive": "Last active {{time}}",
     "loadingOlder": "Loading older messages...",
     "replyPlaceholder": "Type a reply...",
-    "connected": "Connected to {{channel}} conversation API",
     "sending": "Sending...",
     "send": "Send",
     "sendFailed": "Failed to send message",

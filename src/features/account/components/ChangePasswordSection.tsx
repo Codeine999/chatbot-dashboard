@@ -49,7 +49,7 @@ const PasswordInput = (props: React.ComponentProps<typeof TextField>) => {
 
 export const ChangePasswordSection = () => {
   const { t } = useTranslation("account");
-  const { loginUsername, canSaveToServer } = useAccountIdentity();
+  const { loginUsername } = useAccountIdentity();
   const changePassword = useChangePassword();
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<PasswordErrors>({});
@@ -78,8 +78,7 @@ export const ChangePasswordSection = () => {
     changePassword.mutate(values, {
       onSuccess: () => {
         setValues(EMPTY);
-        if (canSaveToServer) toast.success(t("toast.passwordChanged"));
-        else toast.warning(t("mock.title"), { description: t("mock.password") });
+        toast.success(t("toast.passwordChanged"));
       },
       onError: (error) => {
         if (error instanceof WrongPasswordError) {
@@ -133,7 +132,7 @@ export const ChangePasswordSection = () => {
           />
         </fieldset>
 
-        <div className="flex flex-col items-start gap-2">
+        <div className="flex flex-col items-end gap-2">
           <AccountButton
             type="submit"
             variant="solid"
@@ -142,9 +141,6 @@ export const ChangePasswordSection = () => {
           >
             {changePassword.isPending ? t("footer.saving") : t("password.submit")}
           </AccountButton>
-          {!canSaveToServer && (
-            <span className="text-xs leading-normal text-acct-muted">{t("password.mockNote")}</span>
-          )}
         </div>
       </form>
     </Section>

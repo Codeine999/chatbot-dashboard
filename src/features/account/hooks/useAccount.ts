@@ -9,7 +9,6 @@ import { adminListApi } from "@/features/adminList/services/adminList.service";
 import type { AdminAccount } from "@/features/adminList/type";
 import { useAuthStore } from "@/features/auth/store/auth.store";
 import { accountApi } from "../services/account.service";
-import { useAccountMockStore } from "../store/accountMock.store";
 import {
   SERVER_PROFILE_FIELDS,
   type PasswordValues,
@@ -18,9 +17,12 @@ import {
 } from "../type";
 import { useAccountIdentity } from "./useAccountIdentity";
 
+const isForbiddenError = (error: unknown) =>
+  isAxiosError(error) && error.response?.status === 403;
+
 /**
- * ยังไม่มี GET /admin/me จึงดึงแถวของตัวเองจาก GET /admin/all (อ่านได้ทุก role)
- * แล้ว sync เข้า auth store ให้ navbar กับป็อปอัปเห็นข้อมูลล่าสุดชุดเดียวกัน
+ * ยังไม่มี GET /admin/me จึงดึงแถวของตัวเองจาก GET /admin/all
+ * หาก role ปัจจุบันไม่มีสิทธิ์อ่าน (403) จะไม่ retry และใช้ข้อมูลตอน login แทนโดยไม่ขึ้น error
  */
 export function useSyncMyProfile() {
   const userId = useAuthStore((state) => state.user?.id);
@@ -29,7 +31,9 @@ export function useSyncMyProfile() {
   const query = useQuery({
     queryKey: adminListKeys.list(),
     queryFn: adminListApi.getAll,
+    enabled: Boolean(userId),
     staleTime: 60 * 1000,
+    retry: (failureCount, error) => !isForbiddenError(error) && failureCount < 1,
     select: useCallback(
       (admins: AdminAccount[]) => admins.find((admin) => admin.id === userId),
       [userId]
@@ -45,11 +49,15 @@ export function useSyncMyProfile() {
       username: me.username,
       email: me.email,
       phone: me.phone,
+      role: me.role,
       image: me.image ?? "",
     });
   }, [me, userId, updateUser]);
 
-  return query;
+  return {
+    ...query,
+    loadFailed: query.isError && !isForbiddenError(query.error),
+  };
 }
 
 /** แก้แถวของตัวเองใน cache ก่อน refetch ไม่ให้ข้อมูลเก่าเขียนทับ auth store ที่เพิ่งอัปเดต */
@@ -74,51 +82,28 @@ const pickServerChanges = (changes: Partial<ProfileValues>): Partial<ServerProfi
 
 export function useSaveProfile() {
   const { t } = useTranslation("account");
-  const { userId, canSaveToServer } = useAccountIdentity();
+  const { userId } = useAccountIdentity();
   const updateUser = useAuthStore((state) => state.updateUser);
   const patchCache = usePatchMyCache();
-  const patchMock = useAccountMockStore((state) => state.patch);
-  const mockProfile = useAccountMockStore((state) => state.byUser[userId]?.profile);
 
   return useMutation({
     mutationFn: async (changes: Partial<ProfileValues>) => {
       const server = pickServerChanges(changes);
+      if (!userId || Object.keys(server).length === 0) return;
 
-      if (canSaveToServer && Object.keys(server).length > 0) {
-        // backend เก็บอีเมลเป็นตัวพิมพ์เล็ก ฝั่งนี้ต้องตรงกันไม่งั้นค่าจะเพี้ยนจนกว่าจะ refetch
-        if (server.email) server.email = server.email.toLowerCase();
-        await accountApi.update(userId, server);
+      // backend เก็บอีเมลเป็นตัวพิมพ์เล็ก ฝั่งนี้ต้องตรงกันไม่งั้นค่าจะเพี้ยนจนกว่าจะ refetch
+      if (server.email) server.email = server.email.toLowerCase();
+      await accountApi.update(userId, server);
 
-        const { firstName, lastName, ...rest } = server;
-        await patchCache(userId, server);
-        updateUser({
-          ...rest,
-          ...(firstName !== undefined && { firstname: firstName }),
-          ...(lastName !== undefined && { lastname: lastName }),
-        });
-      }
-
-      // บันทึกค่าจำลองหลังจากของจริงผ่านแล้ว ถ้า API ล้มจะไม่บันทึกครึ่ง ๆ
-      if (changes.displayName !== undefined) {
-        patchMock(userId, { displayName: changes.displayName });
-      }
-      if (!canSaveToServer && Object.keys(server).length > 0) {
-        patchMock(userId, { profile: { ...mockProfile, ...server } });
-      }
+      const { firstName, lastName, ...rest } = server;
+      await patchCache(userId, server);
+      updateUser({
+        ...rest,
+        ...(firstName !== undefined && { firstname: firstName }),
+        ...(lastName !== undefined && { lastname: lastName }),
+      });
     },
-    onSuccess: (_, changes) => {
-      if (!canSaveToServer) {
-        toast.warning(t("mock.title"), { description: t("mock.profile") });
-        return;
-      }
-      if (changes.displayName === undefined) {
-        toast.success(t("toast.profileSaved"));
-      } else if (Object.keys(pickServerChanges(changes)).length > 0) {
-        toast.success(t("toast.profileSaved"), { description: t("mock.displayName") });
-      } else {
-        toast.warning(t("mock.title"), { description: t("mock.displayName") });
-      }
-    },
+    onSuccess: () => toast.success(t("toast.profileSaved")),
     onError: (error) => toast.error(getApiErrorMessage(error, t("toast.profileFailed"))),
   });
 }
@@ -128,12 +113,10 @@ export function useUploadAvatar() {
   const { userId } = useAccountIdentity();
   const updateUser = useAuthStore((state) => state.updateUser);
   const patchCache = usePatchMyCache();
-  const patchMock = useAccountMockStore((state) => state.patch);
 
   return useMutation({
     mutationFn: accountApi.uploadAvatar,
     onSuccess: async (image) => {
-      patchMock(userId, { hiddenImage: undefined });
       await patchCache(userId, { image });
       updateUser({ image });
       toast.success(t("toast.photoUploaded"));
@@ -142,41 +125,18 @@ export function useUploadAvatar() {
   });
 }
 
-export function useRemoveAvatar() {
-  const { t } = useTranslation("account");
-  const { userId, storedImage, canSaveToServer } = useAccountIdentity();
-  const updateUser = useAuthStore((state) => state.updateUser);
-  const patchCache = usePatchMyCache();
-  const patchMock = useAccountMockStore((state) => state.patch);
-
-  return useMutation({
-    mutationFn: async () => {
-      if (!canSaveToServer) {
-        patchMock(userId, { hiddenImage: storedImage });
-        return;
-      }
-      await accountApi.update(userId, { image: null });
-      await patchCache(userId, { image: null });
-      updateUser({ image: "" });
-    },
-    onSuccess: () => {
-      if (canSaveToServer) toast.success(t("toast.photoRemoved"));
-      else toast.warning(t("mock.title"), { description: t("mock.photoRemove") });
-    },
-    onError: (error) => toast.error(getApiErrorMessage(error, t("toast.photoRemoveFailed"))),
-  });
-}
-
 export class WrongPasswordError extends Error {}
 
 export function useChangePassword() {
-  const { userId, loginUsername, canSaveToServer } = useAccountIdentity();
+  const { userId, loginUsername } = useAccountIdentity();
 
   return useMutation({
     // ไม่เก็บรหัสผ่านค้างใน mutation cache
     gcTime: 0,
     mutationFn: async ({ current, next }: PasswordValues) => {
-      if (!canSaveToServer) return;
+      if (!userId || !loginUsername) {
+        throw new Error("Missing authenticated user");
+      }
 
       try {
         await accountApi.verifyPassword(loginUsername, current);

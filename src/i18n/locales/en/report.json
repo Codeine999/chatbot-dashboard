@@ -55,6 +55,47 @@
         "statusFailed": "Failed",
         "empty": "No reply activity recorded for this filter yet",
         "sampleBadge": "Sample data"
+      },
+      "decisions": {
+        "title": "Bot decision log",
+        "subtitle": "Customer question, final reply and why the bot answered that way, newest first. Click a row for details",
+        "devBadge": "Dev only",
+        "filterAllTurns": "All turns",
+        "filterFallback": "Fallback only",
+        "filterFallbackLabel": "Fallback filter",
+        "colQuestion": "Customer question",
+        "colMode": "Answer mode",
+        "statusFallback": "Fallback",
+        "loading": "Loading decision log…",
+        "error": "Could not load the decision log",
+        "empty": "No decisions recorded for this filter yet",
+        "loadMore": "Load more",
+        "counts": {
+          "total": "Total",
+          "general": "GENERAL",
+          "knowledge": "KNOWLEDGE",
+          "microKnowledge": "MICRO_KNOWLEDGE",
+          "mixedKnowledge": "MIXED_KNOWLEDGE",
+          "fallback": "Fallback"
+        },
+        "messageType": {
+          "image": "[image]",
+          "sticker": "[sticker]",
+          "text": "[text not stored]"
+        },
+        "detail": {
+          "question": "Customer question",
+          "answer": "Final reply",
+          "route": "Routing decision",
+          "retrieval": "Knowledge search",
+          "answerMode": "Answer mode",
+          "fallbackReason": "Fallback reason",
+          "latency": "Time to reply",
+          "latencyValue": "{{seconds}} s",
+          "searchedFor": "Searched for",
+          "notStored": "Text not stored",
+          "noReply": "No reply sent"
+        }
       }
     }
   }

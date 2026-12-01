@@ -46,6 +46,9 @@ const OverviewCard = () => {
   const messageUsage = useLineOaMessageUsage();
 
   const followerDelta = followers.data?.changePercent ?? null;
+  const lineStats = followers.data?.line?.[0];
+  // ยังไม่ได้เชื่อมเพจ = ไม่มีรายการ การ์ดจะแสดง "—"
+  const facebookStats = followers.data?.facebook?.[0];
 
   const cards = [
     {
@@ -57,10 +60,9 @@ const OverviewCard = () => {
       title: t("overview.followers"),
       icon: Users,
       loading: followers.isLoading,
-      // TODO: ใส่ยอด Facebook เมื่อมี API ผู้ติดตามเพจ
       channels: {
-        line: followers.data?.followers ?? null,
-        facebook: null,
+        line: lineStats?.followers ?? null,
+        facebook: facebookStats?.followers ?? null,
       } as ChannelSplit,
       description:
         followerDelta === null ? (
@@ -89,16 +91,14 @@ const OverviewCard = () => {
       iconColor: "text-[#2563eb]",
       title: t("overview.messagesSent"),
       icon: MessageSquare,
-      loading: messageUsage.isLoading,
-      // TODO: ใส่ยอดข้อความ Facebook เมื่อมี API
+      loading: followers.isLoading,
+      // ข้อความทั้งหมดในเดือนนี้ จากประวัติแชตของระบบเรา
       channels: {
-        line: messageUsage.data?.sentThisMonth.count ?? null,
-        facebook: null,
+        line: lineStats?.messages.thisMonth.total ?? null,
+        facebook: facebookStats?.messages.thisMonth.total ?? null,
       } as ChannelSplit,
-      description: messageUsage.data
-        ? t("overview.messagesPeriod", {
-            period: messageUsage.data.sentThisMonth.period,
-          })
+      description: lineStats
+        ? t("overview.messagesPeriod", { period: lineStats.messages.month })
         : "",
     },
     {

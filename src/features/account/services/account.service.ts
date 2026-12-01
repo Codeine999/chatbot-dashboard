@@ -2,7 +2,7 @@ import { api } from "@/api/api";
 import type { UpdateProfilePayload } from "../type";
 
 export const accountApi = {
-  /** backend เปิดให้เฉพาะ dev กับ owner (แก้บัญชีตัวเองได้) — role admin จะได้ 403 */
+  /** แก้ไขข้อมูลและรหัสผ่านบัญชีของตัวเอง (ทุก role แก้เฉพาะ id ตัวเองได้) */
   update: async (id: string, payload: UpdateProfilePayload): Promise<void> => {
     await api.patch(`/admin/${id}`, payload);
   },

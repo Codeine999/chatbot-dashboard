@@ -4,9 +4,9 @@
   "overview": {
     "followers": "ผู้ติดตาม",
     "followersNoHistory": "ข้อมูลย้อนหลังยังไม่พอ",
-    "followersDelta": "ใน 7 วันล่าสุด",
+    "followersDelta": "LINE ใน 7 วันล่าสุด",
     "messagesSent": "ข้อความที่ส่ง",
-    "messagesPeriod": "ใน {{period}}",
+    "messagesPeriod": "ข้อความทั้งหมด ใน {{period}}",
     "quotaUsed": "โควตาข้อความที่ใช้",
     "thisMonth": "เดือนนี้",
     "activeNow": "กำลังใช้งาน",

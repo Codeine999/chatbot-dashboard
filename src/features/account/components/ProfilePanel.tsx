@@ -1,9 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { ProfileForm } from "../hooks/useProfileForm";
 import type { ProfileField } from "../type";
-import { DISPLAY_NAME_MAX } from "../utils/profile";
 import { AvatarSection } from "./AvatarSection";
-import { AtIcon, CheckIcon, MailIcon, PhoneIcon } from "./icons";
+import { MailIcon, PhoneIcon } from "./icons";
 import { AccountButton, Divider, Section, TextField } from "./parts";
 
 type Props = {
@@ -27,9 +26,6 @@ export const ProfilePanel = ({ form, loadFailed, onCancel }: Props) => {
       form.setValue(field, event.target.value),
   });
 
-  // backend ยังไม่มีการยืนยันอีเมล จึงถือว่าอีเมลที่บันทึกแล้วยืนยันแล้ว
-  const emailVerified = Boolean(values.email) && values.email === form.savedEmail;
-
   return (
     <form
       noValidate
@@ -50,42 +46,19 @@ export const ProfilePanel = ({ form, loadFailed, onCancel }: Props) => {
         <Divider />
 
         <fieldset disabled={form.isSaving} className="contents">
-          <Section title={t("personal.title")} description={t("personal.description")}>
+          <Section title={t("personal.title")}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField label={t("personal.firstName")} maxLength={100} {...bind("firstName")} />
               <TextField label={t("personal.lastName")} maxLength={100} {...bind("lastName")} />
             </div>
-            <TextField
-              label={t("personal.displayName")}
-              hint={t("personal.displayNameHint")}
-              maxLength={DISPLAY_NAME_MAX}
-              {...bind("displayName")}
-            />
-            <TextField
-              label={t("personal.username")}
-              hint={t("personal.usernameUrl", { username: values.username })}
-              icon={<AtIcon size={15} />}
-              maxLength={100}
-              {...bind("username")}
-            />
           </Section>
-          <Divider />
 
-          <Section title={t("contact.title")} description={t("contact.description")}>
+          <div className="flex shrink-0 flex-col gap-4">
             <TextField
               label={t("contact.email")}
               type="email"
               icon={<MailIcon size={15} />}
               maxLength={255}
-              className={emailVerified ? "pr-24" : undefined}
-              trailing={
-                emailVerified && (
-                  <span className="pointer-events-none absolute right-2 top-1/2 inline-flex h-[22px] -translate-y-1/2 items-center gap-1 rounded-[6px] bg-acct-hover px-2 text-xs font-medium text-acct-success">
-                    <CheckIcon size={12} />
-                    {t("contact.verified")}
-                  </span>
-                )
-              }
               {...bind("email")}
             />
             <TextField
@@ -95,7 +68,7 @@ export const ProfilePanel = ({ form, loadFailed, onCancel }: Props) => {
               maxLength={30}
               {...bind("phone")}
             />
-          </Section>
+          </div>
         </fieldset>
       </div>
 

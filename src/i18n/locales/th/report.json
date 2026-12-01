@@ -55,6 +55,47 @@
         "statusFailed": "ล้มเหลว",
         "empty": "ยังไม่มีประวัติการตอบกลับในช่วงเวลานี้",
         "sampleBadge": "ข้อมูลตัวอย่าง"
+      },
+      "decisions": {
+        "title": "บันทึกการตัดสินใจของบอต",
+        "subtitle": "คำถามลูกค้า คำตอบสุดท้าย และเหตุผลที่บอตเลือกตอบแบบนั้น ใหม่สุดก่อน กดแถวเพื่อดูรายละเอียด",
+        "devBadge": "เฉพาะ dev",
+        "filterAllTurns": "ทุกข้อความ",
+        "filterFallback": "เฉพาะ Fallback",
+        "filterFallbackLabel": "กรอง Fallback",
+        "colQuestion": "คำถามลูกค้า",
+        "colMode": "วิธีที่ตอบ",
+        "statusFallback": "Fallback",
+        "loading": "กำลังโหลดบันทึก…",
+        "error": "โหลดบันทึกการตัดสินใจไม่สำเร็จ",
+        "empty": "ยังไม่มีบันทึกสำหรับตัวกรองนี้",
+        "loadMore": "โหลดเพิ่ม",
+        "counts": {
+          "total": "ทั้งหมด",
+          "general": "GENERAL",
+          "knowledge": "KNOWLEDGE",
+          "microKnowledge": "MICRO_KNOWLEDGE",
+          "mixedKnowledge": "MIXED_KNOWLEDGE",
+          "fallback": "Fallback"
+        },
+        "messageType": {
+          "image": "[รูปภาพ]",
+          "sticker": "[สติกเกอร์]",
+          "text": "[ไม่ได้เก็บข้อความ]"
+        },
+        "detail": {
+          "question": "คำถามลูกค้า",
+          "answer": "คำตอบสุดท้าย",
+          "route": "ตัวตัดสินใจเลือกทาง",
+          "retrieval": "การค้นหาความรู้",
+          "answerMode": "วิธีที่ตอบ",
+          "fallbackReason": "เหตุผล Fallback",
+          "latency": "เวลาที่ใช้ตอบ",
+          "latencyValue": "{{seconds}} วินาที",
+          "searchedFor": "ค้นด้วย",
+          "notStored": "ไม่ได้เก็บข้อความ",
+          "noReply": "ไม่ได้ตอบกลับ"
+        }
       }
     }
   }

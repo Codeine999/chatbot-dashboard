@@ -8,20 +8,28 @@ import { FadeIn } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { MetricCard } from "@/features/usage/components/MetricCard";
 import { MOTION_SPRING } from "@/lib/motion";
+import { useAuthUser } from "@/features/auth/store/auth.store";
 import { ChatChannelBreakdownCard } from "./components/ChatChannelBreakdownCard";
 import { ChatKpiStrip } from "./components/ChatKpiStrip";
+import { DecisionLogReportCard } from "./components/DecisionLogReportCard";
 import { RecentChatTurnsCard } from "./components/RecentChatTurnsCard";
 import { useChatAnalytics } from "./hooks/useChatAnalytics";
+import { DECISION_LOG_REPORT_QUERY_KEY } from "./hooks/useDecisionLogReport";
 
 export const ChatAnalyticsPage = () => {
   const { t } = useTranslation("report");
   const prefersReduced = useReducedMotion();
   const queryClient = useQueryClient();
   const { data: summary, isLoading, isFetching, refetch } = useChatAnalytics();
+  // หน้านี้เปิดได้เฉพาะ dev อยู่แล้ว กันซ้ำเพราะ API decision log ให้ dev เท่านั้น
+  const isDev = useAuthUser()?.role === "dev";
 
   const handleRefresh = () => {
     void refetch();
     void queryClient.invalidateQueries({ queryKey: ["analytics", "chat"] });
+    void queryClient.invalidateQueries({
+      queryKey: DECISION_LOG_REPORT_QUERY_KEY,
+    });
   };
 
   return (
@@ -85,6 +93,13 @@ export const ChatAnalyticsPage = () => {
               isSample={summary?.isSample ?? false}
             />
           </FadeIn>
+
+          {/* บันทึกการตัดสินใจของบอต (decision log) เฉพาะ dev */}
+          {isDev && (
+            <FadeIn as="section" inView delay={0.08} y={16} duration={0.6}>
+              <DecisionLogReportCard />
+            </FadeIn>
+          )}
         </div>
       </PageContainer>
     </main>

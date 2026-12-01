@@ -10,6 +10,7 @@ import type {
 } from "../types/lineChat.type";
 import type { ConversationPage } from "./lineChat.service";
 import { CHAT_IMAGE_TIMEOUT_MS, toChatImageForm } from "../utils/chatImage";
+import { fallbackAvatar } from "../utils/fallbackAvatar";
 
 /**
  * Facebook Messenger inbox: backend เก็บห้องของช่องทางที่ไม่ใช่ LINE ในตาราง channel*
@@ -67,12 +68,12 @@ export const toFacebookConversation = (room: ChannelRoom): LineConversation => {
     lastMessageType: room.lastMessageType === "IMAGE" ? "IMAGE" : "TEXT",
     lastMessageAt: room.lastMessageAt,
     unreadCount: room.unreadCount,
-    // ชื่อและรูปมาจาก Facebook ตอนลูกค้าทักครั้งแรก (ดึงไม่ได้ก็ใช้ชื่อสำรอง และ Avatar แสดงอักษรแรกแทนรูป)
+    // ชื่อและรูปมาจาก Facebook ตอนลูกค้าทักครั้งแรก ดึงไม่ได้ใช้ชื่อสำรอง และรูปสัตว์ที่ผูกกับลูกค้าคนนั้น
     lineMember: {
       id: room.contact.id,
       lineUserId: "",
       displayName: room.contact.displayName ?? i18n.t("chat:line.facebookUser"),
-      pictureUrl: room.contact.pictureUrl ?? null,
+      pictureUrl: room.contact.pictureUrl || fallbackAvatar(room.contact.id),
       lastActiveAt: room.lastMessageAt,
     },
     botMode: room.botMode ?? "auto",
