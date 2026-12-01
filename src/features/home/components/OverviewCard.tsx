@@ -137,6 +137,7 @@ const OverviewCard = () => {
                 )}
               </span>
               <Sparkline
+                live
                 flat={item.flat}
                 points={item.points}
                 delay={0.18 + index * 0.08}
