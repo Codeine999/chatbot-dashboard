@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import i18n from "@/i18n";
 import { getApiErrorMessage } from "@/api/api";
 import { inboxApi } from "../services/inboxApi";
+import { chatAttachmentErrorMessage, chatDeliveryStatusMessage } from "../utils/chatSendError";
 import type { ConversationPage } from "../services/lineChat.service";
 import type {
   BotMode,
@@ -218,9 +219,14 @@ export function useSendChatImage(conversationId?: string, platform?: Conversatio
         file,
         clientRequestId,
       }),
-    onSuccess: appendSent,
+    onSuccess: (message) => {
+      appendSent(message);
+      // LINE ตอบสำเร็จแม้รูปยังไม่ถึงลูกค้า จึงต้องดู sentStatus ด้วย
+      const problem = chatDeliveryStatusMessage(message.sentStatus);
+      if (problem) toast[problem.level](problem.text);
+    },
     onError: (error) => {
-      toast.error(getApiErrorMessage(error, i18n.t("chat:line.image.sendFailed")));
+      toast.error(chatAttachmentErrorMessage(error));
     },
   });
 }

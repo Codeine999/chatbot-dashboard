@@ -214,8 +214,31 @@
       "remove": "Remove image",
       "previewAlt": "Image to send",
       "invalidType": "Only JPEG, PNG, WebP or GIF files are supported",
-      "tooLarge": "The image must be 5MB or smaller",
-      "sendFailed": "Could not send the image"
+      "tooLarge": "The image must be {{max}}MB or smaller",
+      "empty": "The image file is empty",
+      "error": {
+        "generic": "Could not send the image",
+        "timeout": "The upload took too long. Try again or use a smaller image",
+        "offline": "Cannot reach the server. Check your connection and try again",
+        "tooLarge": "The image must be {{max}}MB or smaller",
+        "tooLargeServer": "The image is larger than the server accepts",
+        "tooManyPixels": "The image resolution is too high (over 40 megapixels). Resize it first",
+        "invalidType": "This is not a JPEG, PNG, WebP or GIF image",
+        "corrupt": "The image is damaged or incomplete. Save it again and retry",
+        "empty": "The image file is empty",
+        "notSupported": "This channel cannot send images yet",
+        "duplicate": "This image was already sent. Pick a new one",
+        "storageNotReady": "Image storage is not ready for customers (R2 public URL needed). Contact the administrator",
+        "platformBusy": "The channel did not accept the image. Press send again",
+        "outsideWindow": "Cannot send: the customer has not messaged in over 24 hours, so Messenger blocks the page from writing first",
+        "pageNotConnected": "This Facebook page is not connected",
+        "noRecipient": "This room has no recipient",
+        "platformRejected": "Messenger rejected this image ({{code}})",
+        "notDelivered": "Not delivered ({{code}})",
+        "lineRejected": "LINE did not accept this image. Try another one",
+        "lineUnknown": "Not sure the image reached the customer. Check the chat before sending again",
+        "lineRetrying": "LINE has not accepted the image yet; it will be retried automatically"
+      }
     }
   },
   "customerTest": {

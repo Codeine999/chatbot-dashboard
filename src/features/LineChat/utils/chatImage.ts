@@ -1,15 +1,18 @@
 /** ตรงกับที่ backend รับ (POST .../conversations/:id/images) */
 export const CHAT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
-export const CHAT_IMAGE_ACCEPT = CHAT_IMAGE_TYPES.join(",");
-export const CHAT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+/** ใส่นามสกุลด้วย เพราะบางเครื่องไม่ระบุ type ของไฟล์ */
+export const CHAT_IMAGE_ACCEPT = [...CHAT_IMAGE_TYPES, ".jpg", ".jpeg", ".png"].join(",");
+/** backend รับรูปไม่เกิน 50MB แล้วย่อเหลือ ≤2048px ก่อนส่งให้ลูกค้า */
+export const CHAT_IMAGE_MAX_MB = 50;
 
-/** อัปโหลดรูปนานกว่าข้อความ (backend ย่อรูปแล้วเก็บก่อนส่ง) จึงรอได้นานกว่า timeout ปกติ 15 วินาที */
-export const CHAT_IMAGE_TIMEOUT_MS = 60_000;
+/** อัปโหลดนานกว่าข้อความ (backend ย่อรูปแล้วเก็บก่อนส่ง) รูปใหญ่จึงต้องรอได้นาน */
+export const CHAT_IMAGE_TIMEOUT_MS = 120_000;
 
-/** key ข้อความ error ใน namespace chat หรือ null ถ้าส่งได้ */
-export const validateChatImage = (file: File): string | null => {
-  if (!(CHAT_IMAGE_TYPES as readonly string[]).includes(file.type)) return "line.image.invalidType";
-  if (file.size > CHAT_IMAGE_MAX_BYTES) return "line.image.tooLarge";
+/** ข้อความ error (key ใน namespace chat + ค่าแทน) หรือ null ถ้าส่งได้ */
+export const validateChatImage = (file: File): { key: string; values?: Record<string, unknown> } | null => {
+  if (!(CHAT_IMAGE_TYPES as readonly string[]).includes(file.type)) return { key: "line.image.invalidType" };
+  if (file.size === 0) return { key: "line.image.empty" };
+  if (file.size > CHAT_IMAGE_MAX_MB * 1024 * 1024) return { key: "line.image.tooLarge", values: { max: CHAT_IMAGE_MAX_MB } };
   return null;
 };
 

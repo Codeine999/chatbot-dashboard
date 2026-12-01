@@ -555,7 +555,7 @@ export const LineChat = () => {
     if (!file) return;
     const error = validateChatImage(file);
     if (error) {
-      toast.error(t(error));
+      toast.error(t(error.key, error.values));
       return;
     }
     sendImageMutation.reset();
