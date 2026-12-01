@@ -32,10 +32,12 @@ export type AiSkill = {
 
 export type AiTargetLength = "short" | "medium" | "adaptive";
 export type AiEmojiLevel = "none" | "light" | "normal";
+export type AiPoliteParticle = "ค่ะ" | "ครับ";
 
 export type AiResponseStyle = {
   targetLength: AiTargetLength;
   emojiLevel: AiEmojiLevel;
+  politeParticle: AiPoliteParticle;
 };
 
 /** ค่าทั้งหมดที่ฟอร์มหน้านี้แก้ได้ */

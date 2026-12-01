@@ -104,10 +104,13 @@ export const CategorySelect = ({
   value,
   categories,
   onChange,
+  modal,
 }: {
   value: string;
   categories: SysCategory[];
   onChange: (value: string) => void;
+  /** ต้องเปิดเมื่อใช้ใน Dialog ไม่งั้นเลื่อนรายการด้วยเมาส์ไม่ได้ */
+  modal?: boolean;
 }) => {
   const { t } = useTranslation("knowledge");
   const [open, setOpen] = useState(false);
@@ -146,7 +149,7 @@ export const CategorySelect = ({
   };
 
   return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
+    <Popover open={open} onOpenChange={handleOpenChange} modal={modal}>
       <PopoverTrigger asChild>
         <button
           type="button"

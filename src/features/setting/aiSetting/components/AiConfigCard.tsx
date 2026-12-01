@@ -11,6 +11,7 @@ import { SettingField, SettingSection } from "./SettingField";
 import { SkillsEditor } from "./SkillsEditor";
 import {
   AI_EMOJI_LEVELS,
+  AI_POLITE_PARTICLES,
   AI_TARGET_LENGTHS,
   AI_TONES,
   FALLBACK_MESSAGE_MAX,
@@ -18,6 +19,7 @@ import {
 } from "../constants";
 import type {
   AiEmojiLevel,
+  AiPoliteParticle,
   AiResponseStyle,
   AiSkill,
   AiTargetLength,
@@ -136,6 +138,31 @@ export const AiConfigCard = ({
                 }
               >
                 {t(`aiSetting.emojiLevel.${value}`)}
+              </button>
+            ))}
+          </div>
+        </SettingField>
+
+        <SettingField
+          label={t("aiSetting.config.politeParticle")}
+          hint={t("aiSetting.config.politeParticleHint")}
+        >
+          <div className="flex gap-2" role="radiogroup">
+            {AI_POLITE_PARTICLES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={responseStyle.politeParticle === value}
+                className={seg(responseStyle.politeParticle === value)}
+                onClick={() =>
+                  onChangeResponseStyle({
+                    ...responseStyle,
+                    politeParticle: value as AiPoliteParticle,
+                  })
+                }
+              >
+                {t(`aiSetting.politeParticle.${value}`)}
               </button>
             ))}
           </div>

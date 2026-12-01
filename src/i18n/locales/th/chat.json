@@ -137,7 +137,7 @@
       "postback": "[postback]"
     },
     "message": {
-      "imageAlt": "รูปภาพจาก LINE",
+      "imageAlt": "รูปภาพจากลูกค้า",
       "imageUnavailable": "ไม่สามารถแสดงรูปภาพได้",
       "sticker": "สติกเกอร์ {{packageId}} / {{stickerId}}",
       "postback": "Postback event",

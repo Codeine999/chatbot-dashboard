@@ -138,7 +138,7 @@
       "postback": "[postback]"
     },
     "message": {
-      "imageAlt": "LINE image message",
+      "imageAlt": "Image from customer",
       "imageUnavailable": "Image message unavailable",
       "sticker": "Sticker {{packageId}} / {{stickerId}}",
       "postback": "Postback event",

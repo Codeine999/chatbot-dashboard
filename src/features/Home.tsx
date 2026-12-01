@@ -7,7 +7,7 @@ import { FadeIn } from "@/components/motion";
 import OverviewCard from "./home/components/OverviewCard";
 import AccountOverviewCard from "./home/components/AccountOverviewCard";
 import RecentActivityCard from "./home/components/RecentActivityCard";
-import UnansweredQuestionsCard from "./home/components/UnansweredQuestionsCard";
+import UnansweredQuestionsCard from "./unansweredQuestions/components/UnansweredQuestionsCard";
 import { MetricCard } from "./usage/components/MetricCard";
 import { useTranslation } from "react-i18next";
 import { useAuthUser } from "@/features/auth/store/auth.store";

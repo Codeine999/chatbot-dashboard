@@ -21,7 +21,7 @@ type ChannelRoom = {
   id: string;
   status: string;
   lastMessage: string;
-  /** ประเภทของข้อความล่าสุดที่ backend เก็บ: TEXT, UNSUPPORTED (ไฟล์แนบที่ยังไม่รองรับ) */
+  /** ประเภทของข้อความล่าสุดที่ backend เก็บ: TEXT, IMAGE, UNSUPPORTED (ไฟล์แนบที่ยังไม่รองรับ) */
   lastMessageType?: string;
   lastMessageAt: string;
   unreadCount: number;
@@ -42,6 +42,8 @@ type ChannelMessage = {
   sender: string;
   messageType: string;
   text: string | null;
+  /** เฉพาะ IMAGE: signed URL ของรูป, null = backend ยังดาวน์โหลดไม่เสร็จหรือดาวน์โหลดไม่สำเร็จ */
+  mediaUrl?: string | null;
   sentStatus: string;
   metadata?: { adminName?: unknown } | null;
   createdAt: string;
@@ -60,8 +62,8 @@ export const toFacebookConversation = (room: ChannelRoom): LineConversation => {
       unsupported || room.lastMessage === ATTACHMENT_PREVIEW
         ? i18n.t("chat:line.message.unsupported")
         : room.lastMessage,
-    // ไฟล์แนบแสดงเป็นข้อความตัวอักษร (ข้อความที่แปลแล้ว) เพราะ UI ไม่มีป้ายชนิดไฟล์
-    lastMessageType: "TEXT",
+    // IMAGE ได้ป้ายรูปภาพเหมือน LINE ส่วนไฟล์แนบอื่น UI ไม่มีป้ายชนิดไฟล์ จึงแสดงเป็นข้อความที่แปลแล้ว
+    lastMessageType: room.lastMessageType === "IMAGE" ? "IMAGE" : "TEXT",
     lastMessageAt: room.lastMessageAt,
     unreadCount: room.unreadCount,
     // ชื่อและรูปมาจาก Facebook ตอนลูกค้าทักครั้งแรก (ดึงไม่ได้ก็ใช้ชื่อสำรอง และ Avatar แสดงอักษรแรกแทนรูป)
@@ -76,6 +78,16 @@ export const toFacebookConversation = (room: ChannelRoom): LineConversation => {
     botMuteUntil: room.botMuteUntil ?? null,
     platform: "messenger",
   };
+};
+
+type MessageBody = Pick<LineChatHistory, "messageType" | "text" | "mediaUrl">;
+
+/** รูปใช้ bubble เดียวกับ LINE ชนิดอื่นแสดงเป็นข้อความตัวอักษร */
+const toMessageBody = ({ messageType, text, mediaUrl }: ChannelMessage): MessageBody => {
+  if (messageType === "IMAGE") return { messageType: "IMAGE", text: null, mediaUrl };
+  // ไฟล์แนบที่ระบบยังไม่รองรับ backend เก็บเป็น UNSUPPORTED ไม่มีข้อความ
+  const readableText = messageType === "UNSUPPORTED" ? null : text;
+  return { messageType: "TEXT", text: readableText || i18n.t("chat:line.message.unsupported") };
 };
 
 export const toFacebookMessage = (message: ChannelMessage): LineChatHistory => {
@@ -93,12 +105,7 @@ export const toFacebookMessage = (message: ChannelMessage): LineChatHistory => {
           ? adminName
           : i18n.t("chat:line.adminLabel")
         : null,
-    messageType: "TEXT",
-    // ไฟล์แนบที่ระบบยังไม่รองรับ backend เก็บเป็น UNSUPPORTED ไม่มีข้อความ
-    text:
-      message.messageType === "UNSUPPORTED" || !message.text
-        ? i18n.t("chat:line.message.unsupported")
-        : message.text,
+    ...toMessageBody(message),
     sentStatus: message.sentStatus,
     createdAt: message.createdAt,
   };

@@ -32,7 +32,7 @@
     "pipeline": {
       "title": "AI replies",
       "label": "Turn off AI replies",
-      "description": "Turn on to stop replying to customers (messages are still saved). Turn off to reply as normal.",
+      "description": "Turn on to stop AI replies on customer channels (LINE / Facebook) while keeping the App test chat active; incoming messages are still saved. Turn off to reply as normal.",
       "paused": "AI replies turned off",
       "resumed": "AI replies turned on",
       "failed": "Failed to change AI status",
@@ -67,6 +67,8 @@
       "responseStyleHint": "Control the length and style of responses.",
       "emojiLevel": "Emoji Level",
       "emojiLevelHint": "How often the AI may use emoji in its replies.",
+      "politeParticle": "Polite Particle",
+      "politeParticleHint": "Lock the AI's Thai polite particle across all replies regardless of what the customer writes.",
       "skills": "Skills (Skill Object Array)",
       "skillsHint": "Define what the AI can help with. You can add, remove, or reorder skills.",
       "fallback": "Fallback Response",
@@ -95,6 +97,10 @@
       "none": "None",
       "light": "Light",
       "normal": "Normal"
+    },
+    "politeParticle": {
+      "ค่ะ": "ค่ะ / คะ (Female)",
+      "ครับ": "ครับ (Male)"
     },
     "loading": "Loading settings…",
     "loadError": "Could not load AI settings",

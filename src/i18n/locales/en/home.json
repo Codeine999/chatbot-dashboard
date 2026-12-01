@@ -76,7 +76,25 @@
     "title": "Questions AI could not answer",
     "subtitle": "Last 7 days · Add as knowledge so AI can answer next time",
     "library": "Knowledge library",
-    "sentToAdmin": "Handed to admin",
-    "add": "Add knowledge"
+    "add": "Add knowledge",
+    "question": "Question: {{question}} ?",
+    "meta": "From {{sender}} · Channel {{channel}}",
+    "empty": "No questions from the last 7 days are waiting for knowledge",
+    "forbidden": "Your account can't view these questions",
+    "error": "Could not load questions",
+    "retry": "Try again",
+    "dialog": {
+      "title": "Add knowledge",
+      "description": "Pick a knowledge type, then write the answer the AI should use",
+      "customerQuestion": "Customer's question",
+      "autoExample": "This message is added as the first example question automatically",
+      "noAutoExample": "This message was redacted or clipped, so it won't be added as an example. Type an example question yourself",
+      "renderMode": "Render Mode"
+    },
+    "toast": {
+      "added": "Knowledge added",
+      "addedWithoutQuestion": "Knowledge added, but the customer's message was not saved as an example question",
+      "failed": "Could not add knowledge"
+    }
   }
 }
