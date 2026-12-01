@@ -14,7 +14,7 @@ import AddKnowledgeDialog from "./AddKnowledgeDialog";
 import UnansweredQuestionItem from "./UnansweredQuestionItem";
 
 /** ต้องตรงกับ @AdminGuard ของ endpoint ฝั่ง backend */
-const ALLOWED_ROLES = ["dev", "owner"];
+const ALLOWED_ROLES = ["dev", "owner", "admin"];
 
 const ListSkeleton = () => (
   <ul className="mt-5 divide-y border-t" aria-busy="true">
