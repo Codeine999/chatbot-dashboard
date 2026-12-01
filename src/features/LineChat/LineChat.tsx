@@ -1062,6 +1062,7 @@ export const LineChat = () => {
                     file={attachment.file}
                     disabled={isSending}
                     onRemove={() => setAttachment(null)}
+                    onReplace={attachImage}
                   />
                 </div>
               )}
