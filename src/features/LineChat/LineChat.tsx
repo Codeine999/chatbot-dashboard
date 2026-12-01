@@ -376,7 +376,10 @@ export const LineChat = () => {
   const { t } = useTranslation("chat");
   const [searchParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState("");
-  const [reply, setReply] = useState("");
+  /** ข้อความร่างแยกตามห้อง สลับห้องแล้วของแต่ละห้องยังอยู่ และไม่ติดไปห้องอื่น */
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  /** สถานะการส่งแยกตามห้อง: failed = ข้อความตัวอักษรส่งไม่สำเร็จ */
+  const [sendStates, setSendStates] = useState<Record<string, "sending" | "failed" | undefined>>({});
   /** รูปที่เลือกไว้รอส่ง: clientRequestId ผูกกับรูปนี้ กดส่งซ้ำหลังล้มเหลวจึงไม่ส่งซ้ำ */
   const [attachment, setAttachment] = useState<{ file: File; clientRequestId: string } | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -541,15 +544,20 @@ export const LineChat = () => {
   }, [selectedConversation?.id]);
 
   const messagesQuery = useConversationMessages(selectedConversation?.id, selectedConversation?.platform);
-  const sendMessageMutation = useSendLineMessage(selectedConversation?.id, selectedConversation?.platform);
-  const sendImageMutation = useSendChatImage(selectedConversation?.id, selectedConversation?.platform);
-  const isSending = sendMessageMutation.isPending || sendImageMutation.isPending;
+  const sendMessageMutation = useSendLineMessage();
+  const sendImageMutation = useSendChatImage();
+
+  const openRoomId = selectedConversation?.id ?? "";
+  const reply = drafts[openRoomId] ?? "";
+  const setDraft = (roomId: string, value: string) => setDrafts((current) => ({ ...current, [roomId]: value }));
+  const setSendState = (roomId: string, state: "sending" | "failed" | undefined) =>
+    setSendStates((current) => ({ ...current, [roomId]: state }));
+  // ไม่ใช้ isPending ของ mutation เพราะบอกได้แค่ครั้งล่าสุด ไม่บอกว่าเป็นของห้องไหน
+  const isSending = sendStates[openRoomId] === "sending";
 
   // รูปที่เลือกไว้เป็นของห้องนี้เท่านั้น เปลี่ยนห้องแล้วต้องไม่ถูกส่งไปหาลูกค้าอีกคน
   useEffect(() => {
     setAttachment(null);
-    sendImageMutation.reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedConversation?.id]);
 
   const attachImage = (file: File | undefined) => {
@@ -559,7 +567,6 @@ export const LineChat = () => {
       toast.error(t(error.key, error.values));
       return;
     }
-    sendImageMutation.reset();
     setAttachment({ file, clientRequestId: crypto.randomUUID() });
   };
 
@@ -639,22 +646,36 @@ export const LineChat = () => {
     const text = reply.trim();
     if ((!text && !attachment) || !selectedConversation || isSending) return;
 
+    // จำห้องปลายทางก่อน await ตัวแรก หลังจากนี้ใช้ target เท่านั้น เพราะห้องที่เปิดอยู่อาจเปลี่ยนแล้ว
+    const target = { conversationId: selectedConversation.id, platform: selectedConversation.platform };
+    const image = attachment;
+
     presenceDraft.stop();
-    if (attachment) {
+    setSendState(target.conversationId, "sending");
+
+    if (image) {
       try {
-        await sendImageMutation.mutateAsync(attachment);
+        await sendImageMutation.mutateAsync({ target, ...image });
       } catch {
-        // แจ้งผ่าน toast แล้ว เก็บรูปและข้อความไว้ให้กดส่งใหม่
+        // แจ้งผ่าน toast แล้ว ไม่ส่งข้อความต่อ ข้อความร่างของห้องยังอยู่ให้กดส่งใหม่
+        setSendState(target.conversationId, undefined);
         return;
       }
-      setAttachment(null);
+      // ล้างเฉพาะรูปที่เพิ่งส่ง ไม่แตะรูปที่แนบใหม่ในห้องอื่น
+      setAttachment((current) => (current?.clientRequestId === image.clientRequestId ? null : current));
       scrollToBottom();
     }
     if (text) {
-      await sendMessageMutation.mutateAsync(text);
-      setReply("");
+      try {
+        await sendMessageMutation.mutateAsync({ target, text });
+      } catch {
+        setSendState(target.conversationId, "failed");
+        return;
+      }
+      setDraft(target.conversationId, "");
       scrollToBottom();
     }
+    setSendState(target.conversationId, undefined);
   };
 
   const handleReplyKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1039,7 +1060,7 @@ export const LineChat = () => {
                 <div className="pb-1 pt-2">
                   <ImageAttachment
                     file={attachment.file}
-                    disabled={sendImageMutation.isPending}
+                    disabled={isSending}
                     onRemove={() => setAttachment(null)}
                   />
                 </div>
@@ -1047,7 +1068,7 @@ export const LineChat = () => {
               <Textarea
                 value={reply}
                 onChange={(event) => {
-                  setReply(event.target.value);
+                  setDraft(openRoomId, event.target.value);
                   presenceDraft.onChange(event.target.value);
                 }}
                 onBlur={() => presenceDraft.stop()}
@@ -1106,7 +1127,7 @@ export const LineChat = () => {
                   </Button>
                 </div>
               </div>
-              {sendMessageMutation.isError && (
+              {sendStates[openRoomId] === "failed" && (
                 <p className="pt-1 text-xs text-destructive">{t("line.sendFailed")}</p>
               )}
             </div>

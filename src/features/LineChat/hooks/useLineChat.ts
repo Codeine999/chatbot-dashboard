@@ -170,11 +170,20 @@ export function usePollConversationMessages(
   }, [conversationId, platform, queryClient]);
 }
 
+/**
+ * ห้องปลายทางของการส่งหนึ่งครั้ง ส่งไปกับ variables ของ mutation เสมอ ห้ามอ่านจากห้องที่เปิดอยู่
+ * เพราะแอดมินสลับห้องได้ระหว่างรอ และ useMutation จะใช้ options ของ render ล่าสุด
+ */
+export type SendTarget = {
+  conversationId: string;
+  platform?: ConversationPlatform;
+};
+
 /** ข้อความที่แอดมินเพิ่งส่ง ใส่ท้ายหน้าล่าสุดทันที ไม่รอ poll (poll ตัดซ้ำตาม id อยู่แล้ว) */
-function useAppendSentMessage(conversationId?: string, platform?: ConversationPlatform) {
+function useAppendSentMessage() {
   const queryClient = useQueryClient();
 
-  return (message: LineChatHistory) => {
+  return (message: LineChatHistory, { conversationId, platform }: SendTarget) => {
     queryClient.setQueryData(
       ["line-conversation-messages", conversationId],
       (current: InfiniteData<LineChatHistory[]> | undefined) => {
@@ -191,17 +200,17 @@ function useAppendSentMessage(conversationId?: string, platform?: ConversationPl
   };
 }
 
-export function useSendLineMessage(conversationId?: string, platform?: ConversationPlatform) {
-  const appendSent = useAppendSentMessage(conversationId, platform);
+export function useSendLineMessage() {
+  const appendSent = useAppendSentMessage();
 
   return useMutation({
-    mutationFn: (text: string) =>
-      inboxApi(platform).sendMessage({
-        conversationId: conversationId ?? "",
+    mutationFn: ({ target, text }: { target: SendTarget; text: string }) =>
+      inboxApi(target.platform).sendMessage({
+        conversationId: target.conversationId,
         text,
         clientRequestId: crypto.randomUUID(),
       }),
-    onSuccess: appendSent,
+    onSuccess: (message, { target }) => appendSent(message, target),
   });
 }
 
@@ -209,20 +218,20 @@ export function useSendLineMessage(conversationId?: string, platform?: Conversat
  * ส่งรูปของแอดมิน clientRequestId มาจากตอนเลือกรูป กดส่งซ้ำหลังล้มเหลว
  * backend จึงส่งรูปเดิมโดยไม่อัปโหลดหรือส่งซ้ำ
  */
-export function useSendChatImage(conversationId?: string, platform?: ConversationPlatform) {
-  const appendSent = useAppendSentMessage(conversationId, platform);
+export function useSendChatImage() {
+  const appendSent = useAppendSentMessage();
 
   return useMutation({
-    mutationFn: ({ file, clientRequestId }: { file: File; clientRequestId: string }) =>
-      inboxApi(platform).sendImage({
-        conversationId: conversationId ?? "",
+    mutationFn: ({ target, file, clientRequestId }: { target: SendTarget; file: File; clientRequestId: string }) =>
+      inboxApi(target.platform).sendImage({
+        conversationId: target.conversationId,
         file,
         clientRequestId,
       }),
-    onSuccess: (message) => {
-      appendSent(message);
+    onSuccess: (message, { target }) => {
+      appendSent(message, target);
       // backend ตอบสำเร็จได้แม้รูปยังไม่ถึงลูกค้า จึงต้องดู sentStatus ด้วย
-      const problem = chatDeliveryStatusMessage(message.sentStatus, platform);
+      const problem = chatDeliveryStatusMessage(message.sentStatus, target.platform);
       if (problem) toast[problem.level](problem.text);
     },
     onError: (error) => {
