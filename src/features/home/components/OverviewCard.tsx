@@ -7,6 +7,38 @@ import {
   useLineOaMessageUsage,
 } from "../hooks/useLineOaDashboard";
 import { Sparkline } from "./Sparkline";
+import {
+  LineIcon,
+  MessengerIcon,
+} from "@/features/LineChat/components/ChannelIcons";
+
+/** ยอดแยกช่องทาง — null = ยังไม่มีข้อมูลจากช่องทางนั้น */
+type ChannelSplit = { line: number | null; facebook: number | null };
+
+const sumChannels = ({ line, facebook }: ChannelSplit) =>
+  line === null && facebook === null ? null : (line ?? 0) + (facebook ?? 0);
+
+const ChannelValue = ({ value }: { value: number | null }) => (
+  <span className="font-semibold tabular-nums text-foreground">
+    {value === null ? "—" : value.toLocaleString()}
+  </span>
+);
+
+const ChannelBreakdown = ({ split }: { split: ChannelSplit }) => (
+  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 pt-2.5 text-[13px]">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <LineIcon className="size-3.5" />
+      <span className="text-muted-foreground">LINE</span>
+      <ChannelValue value={split.line} />
+    </span>
+    <span aria-hidden className="h-3 w-px bg-border" />
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <MessengerIcon className="size-3.5" />
+      <span className="text-muted-foreground">Facebook</span>
+      <ChannelValue value={split.facebook} />
+    </span>
+  </div>
+);
 
 const OverviewCard = () => {
   const { t } = useTranslation("home");
@@ -25,7 +57,11 @@ const OverviewCard = () => {
       title: t("overview.followers"),
       icon: Users,
       loading: followers.isLoading,
-      total: followers.data?.followers ?? null,
+      // TODO: ใส่ยอด Facebook เมื่อมี API ผู้ติดตามเพจ
+      channels: {
+        line: followers.data?.followers ?? null,
+        facebook: null,
+      } as ChannelSplit,
       description:
         followerDelta === null ? (
           t("overview.followersNoHistory")
@@ -54,7 +90,11 @@ const OverviewCard = () => {
       title: t("overview.messagesSent"),
       icon: MessageSquare,
       loading: messageUsage.isLoading,
-      total: messageUsage.data?.sentThisMonth.count ?? null,
+      // TODO: ใส่ยอดข้อความ Facebook เมื่อมี API
+      channels: {
+        line: messageUsage.data?.sentThisMonth.count ?? null,
+        facebook: null,
+      } as ChannelSplit,
       description: messageUsage.data
         ? t("overview.messagesPeriod", {
             period: messageUsage.data.sentThisMonth.period,
@@ -70,7 +110,11 @@ const OverviewCard = () => {
       title: t("overview.quotaUsed"),
       icon: Gauge,
       loading: messageUsage.isLoading,
-      total: messageUsage.data?.quotaUsed ?? null,
+      // Facebook ไม่มีโควตาข้อความ แสดง "—"
+      channels: {
+        line: messageUsage.data?.quotaUsed ?? null,
+        facebook: null,
+      } as ChannelSplit,
       description: t("overview.thisMonth"),
     },
     {
@@ -81,7 +125,7 @@ const OverviewCard = () => {
       title: t("overview.activeNow"),
       icon: User,
       loading: false,
-      total: 0,
+      channels: { line: 0, facebook: 0 } as ChannelSplit,
       description: (
         <>
           <span className="mr-1 font-semibold text-normal">0%</span>
@@ -99,7 +143,8 @@ const OverviewCard = () => {
     >
       {cards.map((item, index) => {
         const Icon = item.icon;
-        const empty = item.loading || item.total === null;
+        const total = sumChannels(item.channels);
+        const empty = item.loading || total === null;
 
         return (
           <StaggerItem
@@ -133,7 +178,7 @@ const OverviewCard = () => {
                 {empty ? (
                   "—"
                 ) : (
-                  <AnimatedNumber value={item.total as number} />
+                  <AnimatedNumber value={total as number} />
                 )}
               </span>
               <Sparkline
@@ -147,6 +192,8 @@ const OverviewCard = () => {
                 )}
               />
             </div>
+
+            <ChannelBreakdown split={item.channels} />
 
             <span className="text-[13px] text-muted-foreground">
               {item.description}
