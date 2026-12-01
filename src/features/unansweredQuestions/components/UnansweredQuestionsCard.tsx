@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StaggerGroup } from "@/components/motion";
 import { useAuthUser } from "@/features/auth/store/auth.store";
 import {
   UNANSWERED_QUESTIONS_LIMIT,
+  useDeleteUnansweredQuestion,
   useUnansweredQuestions,
 } from "../hooks/useUnansweredQuestions";
 import type { UnansweredQuestion } from "../type/unansweredQuestion.type";
@@ -49,6 +51,17 @@ const UnansweredQuestionsCard = () => {
   const [selected, setSelected] = useState<UnansweredQuestion | null>(null);
   const [isDialogOpen, setDialogOpen] = useState(false);
 
+  const [pendingDelete, setPendingDelete] =
+    useState<UnansweredQuestion | null>(null);
+  const deleteQuestion = useDeleteUnansweredQuestion();
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    deleteQuestion.mutate(pendingDelete.id, {
+      onSettled: () => setPendingDelete(null),
+    });
+  };
+
   const openDialog = (item: UnansweredQuestion) => {
     setSelected(item);
     setDialogOpen(true);
@@ -81,7 +94,12 @@ const UnansweredQuestionsCard = () => {
         className="mt-5 divide-y border-t"
       >
         {items.map((item) => (
-          <UnansweredQuestionItem key={item.id} item={item} onAdd={openDialog} />
+          <UnansweredQuestionItem
+            key={item.id}
+            item={item}
+            onAdd={openDialog}
+            onDelete={setPendingDelete}
+          />
         ))}
       </StaggerGroup>
     );
@@ -112,6 +130,19 @@ const UnansweredQuestionsCard = () => {
         open={isDialogOpen}
         question={selected}
         onClose={() => setDialogOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open && !deleteQuestion.isPending) setPendingDelete(null);
+        }}
+        title={t("unanswered.delete.title")}
+        description={t("unanswered.delete.description")}
+        confirmLabel={t("unanswered.delete.confirm")}
+        destructive
+        isPending={deleteQuestion.isPending}
+        onConfirm={confirmDelete}
       />
     </section>
   );

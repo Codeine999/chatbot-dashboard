@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "framer-motion";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StaggerItem } from "@/components/motion";
 import { MOTION_SPRING } from "@/lib/motion";
@@ -14,9 +14,10 @@ import {
 type Props = {
   item: UnansweredQuestion;
   onAdd: (item: UnansweredQuestion) => void;
+  onDelete: (item: UnansweredQuestion) => void;
 };
 
-const UnansweredQuestionItem = ({ item, onAdd }: Props) => {
+const UnansweredQuestionItem = ({ item, onAdd, onDelete }: Props) => {
   const { t } = useTranslation("home");
   const prefersReduced = useReducedMotion();
 
@@ -47,20 +48,36 @@ const UnansweredQuestionItem = ({ item, onAdd }: Props) => {
           </p>
         </div>
       </div>
-      <motion.div
-        whileTap={prefersReduced ? undefined : { scale: 0.96 }}
-        transition={MOTION_SPRING.snappy}
-        className="shrink-0"
-      >
-        <Button
-          variant="outline"
-          className="group/btn shrink-0 rounded-full px-4"
-          onClick={() => onAdd(item)}
+      <div className="flex shrink-0 items-center gap-2">
+        <motion.div
+          whileTap={prefersReduced ? undefined : { scale: 0.96 }}
+          transition={MOTION_SPRING.snappy}
         >
-          <Plus className="size-4 transition-transform duration-300 ease-out group-hover/btn:rotate-90" />
-          {t("unanswered.add")}
-        </Button>
-      </motion.div>
+          <Button
+            variant="outline"
+            className="group/btn shrink-0 rounded-full px-4"
+            onClick={() => onAdd(item)}
+          >
+            <Plus className="size-4 transition-transform duration-300 ease-out group-hover/btn:rotate-90" />
+            {t("unanswered.add")}
+          </Button>
+        </motion.div>
+        <motion.div
+          whileTap={prefersReduced ? undefined : { scale: 0.96 }}
+          transition={MOTION_SPRING.snappy}
+        >
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-8 rounded-full border-red-100 text-red-400 shadow-none hover:border-red-200 hover:bg-red-50 hover:text-red-500 dark:border-red-500/20 dark:text-red-400/80 dark:hover:bg-red-500/10 dark:hover:text-red-400"
+            aria-label={t("unanswered.delete.label")}
+            title={t("unanswered.delete.label")}
+            onClick={() => onDelete(item)}
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        </motion.div>
+      </div>
     </StaggerItem>
   );
 };

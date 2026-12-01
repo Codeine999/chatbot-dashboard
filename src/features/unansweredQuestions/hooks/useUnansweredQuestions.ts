@@ -8,6 +8,7 @@ import { unansweredQuestionApi } from "../services/unansweredQuestion.service";
 import type {
   AddKnowledgeDraft,
   KnowledgeType,
+  UnansweredQuestionList,
 } from "../type/unansweredQuestion.type";
 
 export const UNANSWERED_QUESTIONS_LIMIT = 4;
@@ -70,6 +71,34 @@ export function useAddKnowledgeFromQuestion() {
       );
     },
     // สำเร็จ ข้อนั้นหลุดจากรายการ ส่วน 409 (มีคนตรวจไปก่อน) ก็ต้องโหลดใหม่เหมือนกัน
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: unansweredQuestionKeys.all }),
+  });
+}
+
+export function useDeleteUnansweredQuestion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (questionId: string) => unansweredQuestionApi.remove(questionId),
+    onSuccess: (_result, questionId) => {
+      // เอาแถวออกจาก cache ทันที ไม่ต้องรอ refetch (ซึ่งจะเติมข้อถัดไปเข้ามา)
+      queryClient.setQueriesData<UnansweredQuestionList>(
+        { queryKey: unansweredQuestionKeys.all },
+        (list) =>
+          list && {
+            ...list,
+            items: list.items.filter((item) => item.id !== questionId),
+          }
+      );
+      toast.success(i18n.t("home:unanswered.toast.deleted"));
+    },
+    onError: (error) => {
+      toast.error(
+        getApiErrorMessage(error, i18n.t("home:unanswered.toast.deleteFailed"))
+      );
+    },
+    // 404 คือมีคนลบไปก่อน ก็ต้องโหลดรายการใหม่เหมือนกัน
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: unansweredQuestionKeys.all }),
   });

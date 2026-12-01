@@ -91,7 +91,15 @@
       "noAutoExample": "This message was redacted or clipped, so it won't be added as an example. Type an example question yourself",
       "renderMode": "Render Mode"
     },
+    "delete": {
+      "label": "Delete question",
+      "title": "Delete this question?",
+      "description": "It will be removed from this list and can't be restored from this page",
+      "confirm": "Delete"
+    },
     "toast": {
+      "deleted": "Question deleted",
+      "deleteFailed": "Could not delete the question",
       "added": "Knowledge added",
       "addedWithoutQuestion": "Knowledge added, but the customer's message was not saved as an example question",
       "failed": "Could not add knowledge"

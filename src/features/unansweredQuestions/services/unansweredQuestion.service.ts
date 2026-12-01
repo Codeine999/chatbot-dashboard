@@ -14,6 +14,7 @@ const BASE = "/admin/decision-logs/unanswered";
 
 export const UNANSWERED_ENDPOINTS = {
   list: BASE,
+  item: (id: string) => `${BASE}/${id}`,
   answerPattern: (id: string) => `${BASE}/${id}/answer-patterns`,
   microKnowledge: (id: string) => `${BASE}/${id}/micro-knowledge`,
 } as const;
@@ -29,6 +30,11 @@ export const unansweredQuestionApi = {
       { params }
     );
     return response.data;
+  },
+
+  /** เอาออกจากรายการนี้ถาวร (ตอบ 204) decision log ฝั่ง backend ยังอยู่ */
+  remove: async (questionId: string): Promise<void> => {
+    await api.delete(UNANSWERED_ENDPOINTS.item(questionId));
   },
 
   addKnowledge: async (
