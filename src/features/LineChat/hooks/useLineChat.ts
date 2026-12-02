@@ -80,6 +80,12 @@ export function useConversationCounts() {
   });
 }
 
+const isUnreachableRoomError = (error: unknown) => {
+  if (!axios.isAxiosError(error)) return false;
+  const status = error.response?.status;
+  return status === 400 || status === 403 || status === 404;
+};
+
 /**
  * ห้องที่เปิดอยู่: หาในรายการที่โหลดก่อน ไม่มี (ถูกกรองออก อยู่หน้าหลัง ๆ หรือเปิดจากแจ้งเตือน) จึงดึงห้องนั้นห้องเดียว
  * ระหว่างอยู่ในรายการจะเก็บข้อมูลล่าสุดลง cache ของห้องเดี่ยวไว้ หลุดจากรายการ (เช่นสลับแท็บ) จึงแสดงต่อได้ทันทีไม่กระพริบ
@@ -97,14 +103,14 @@ export function useSelectedConversation(conversationId: string, conversations: L
     queryKey: roomKey(conversationId),
     queryFn: () => inboxConversationsApi.getConversation(conversationId),
     enabled: Boolean(conversationId) && !listed,
-    refetchInterval: POLL_INTERVAL_MS,
+    refetchInterval: (query) => (isUnreachableRoomError(query.state.error) ? false : POLL_INTERVAL_MS),
     retry: false,
   });
 
   return {
     conversation: listed ?? (conversationId ? room.data : undefined),
-    /** ห้องนี้ไม่มีแล้ว หรือไม่ใช่ห้องที่แอดมินคนนี้เปิดได้ */
-    isMissing: axios.isAxiosError(room.error) && room.error.response?.status === 404,
+    /** ห้องนี้ไม่มีแล้ว รูปแบบ id ผิด หรือไม่ใช่ห้องที่แอดมินคนนี้เปิดได้ */
+    isMissing: isUnreachableRoomError(room.error),
   };
 }
 
@@ -314,11 +320,16 @@ export function useSetConversationStatus() {
       conversationId: string;
       platform?: ConversationPlatform;
       status: SettableRoomStatus;
+      /** true = ไม่แสดง toast สำเร็จ (เป็นขั้นหนึ่งของการเปลี่ยนโหมดที่มี toast ของตัวเองอยู่แล้ว) */
+      silent?: boolean;
     }) => inboxApi(platform).setStatus(conversationId, status),
-    onSuccess: (result, { conversationId, platform, status }) => {
-      patchRoomInCache(queryClient, conversationId, platform, (room) => ({ ...room, status: result.status }));
+    onSuccess: (result, { conversationId, platform, status, silent }) => {
+      patchRoomInCache(queryClient, conversationId, platform, (room) => ({
+        ...room,
+        status: result?.status ?? status,
+      }));
       void queryClient.invalidateQueries({ queryKey: INBOX_CONVERSATIONS_KEY });
-      toast.success(i18n.t(status === "done" ? "chat:line.done.marked" : "chat:line.done.reopened"));
+      if (!silent) toast.success(i18n.t(status === "done" ? "chat:line.done.marked" : "chat:line.done.reopened"));
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, i18n.t("chat:line.done.failed")));
@@ -330,9 +341,10 @@ const BOT_MODE_TOAST: Record<BotMode, { ok: string; failed: string }> = {
   auto: { ok: "chat:line.bot.resumed", failed: "chat:line.bot.resumeFailed" },
   admin: { ok: "chat:line.bot.held", failed: "chat:line.bot.holdFailed" },
   paused: { ok: "chat:line.bot.paused", failed: "chat:line.bot.pauseFailed" },
+  done: { ok: "chat:line.done.marked", failed: "chat:line.done.failed" },
 };
 
-/** เปลี่ยนโหมดบอทของห้อง: auto = resume-bot, admin = admin-hold, paused = pause-bot */
+/** เปลี่ยนโหมดห้อง: auto = resume-bot, admin = admin-hold, paused = pause-bot, done = ปิดการสนทนา */
 export function useChangeBotMode() {
   const queryClient = useQueryClient();
 
@@ -341,19 +353,59 @@ export function useChangeBotMode() {
       conversationId,
       mode,
       platform,
+      currentMode,
+      isClosed,
     }: {
       conversationId: string;
       mode: BotMode;
       platform?: ConversationPlatform;
+      /** โหมดบอทปัจจุบันของห้อง ใช้ตัดสินใจว่าต้องเรียก resume-bot เพิ่มหรือไม่ */
+      currentMode?: BotMode;
+      /** true = ห้องอยู่ในสถานะ done ต้องเปิดกลับเป็น open ก่อนเปลี่ยนเป็นโหมดอื่น */
+      isClosed?: boolean;
+      /** true = ไม่แสดง toast สำเร็จ */
+      silent?: boolean;
     }) => {
       const api = inboxApi(platform);
-      if (mode === "admin") return api.adminHold(conversationId);
-      if (mode === "paused") return api.pauseBot(conversationId);
+
+      if (mode === "done") {
+        // done = แชทจบแล้ว แต่ AI ต้องตอบอัตโนมัติเหมือน open: บอทพัก/แอดมินดูแลอยู่ให้คืนเป็น auto ด้วย
+        // (resume-bot ไม่เปลี่ยนห้องที่ done กลับเป็น open)
+        const statusRes = await api.setStatus(conversationId, "done");
+        if (currentMode && currentMode !== "auto" && currentMode !== "done") {
+          await api.resumeBot(conversationId);
+        }
+        return {
+          status: statusRes?.status ?? "done",
+          botMode: "done" as const,
+          botMuteUntil: null,
+        };
+      }
+
+      if (isClosed) {
+        const statusRes = await api.setStatus(conversationId, "open");
+        if (mode === "auto" && (currentMode === "auto" || currentMode === "done")) {
+          return {
+            status: statusRes?.status ?? "open",
+            botMode: "auto" as const,
+            botMuteUntil: null,
+          };
+        }
+      }
+
+      if (mode === "admin") {
+        const res = await api.adminHold(conversationId);
+        return { ...res, status: res.status ?? (isClosed ? "open" : undefined) };
+      }
+      if (mode === "paused") {
+        const res = await api.pauseBot(conversationId);
+        return { ...res, status: res.status ?? (isClosed ? "open" : undefined) };
+      }
       // resume-bot ตอบแค่ status ให้ถือว่ากลับเป็น auto
       const res = await api.resumeBot(conversationId);
-      return { status: res.status, botMode: "auto" as const, botMuteUntil: null };
+      return { status: res.status ?? (isClosed ? "open" : undefined), botMode: "auto" as const, botMuteUntil: null };
     },
-    onSuccess: (result, { conversationId, mode, platform }) => {
+    onSuccess: (result, { conversationId, mode, platform, isClosed, silent }) => {
       // แก้ห้องใน cache ทันที ไม่รอ poll รอบถัดไป
       patchRoomInCache(queryClient, conversationId, platform, (room) => ({
         ...room,
@@ -362,7 +414,10 @@ export function useChangeBotMode() {
         status: result.status ?? room.status,
       }));
       void queryClient.invalidateQueries({ queryKey: INBOX_CONVERSATIONS_KEY });
-      toast.success(i18n.t(BOT_MODE_TOAST[mode].ok));
+      if (!silent) {
+        const toastKey = isClosed && mode === "auto" ? "chat:line.done.reopened" : BOT_MODE_TOAST[mode].ok;
+        toast.success(i18n.t(toastKey));
+      }
     },
     onError: (error, { mode }) => {
       toast.error(getApiErrorMessage(error, i18n.t(BOT_MODE_TOAST[mode].failed)));

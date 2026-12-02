@@ -129,7 +129,7 @@
       "all": "All",
       "unread": "Unread",
       "waiting": "Needs admin",
-      "done": "Done"
+      "done": "Closed"
     },
     "soon": "Soon",
     "preview": {
@@ -151,7 +151,7 @@
       "waiting_admin": "Waiting for admin",
       "waiting_admin_short": "Needs reply",
       "open": "Open",
-      "done": "Done"
+      "done": "Closed"
     },
     "bot": {
       "title": "Auto-reply",
@@ -173,6 +173,11 @@
           "label": "Paused",
           "hint": "Stop the bot in this chat until you turn it back on.",
           "activeHint": "The bot is paused until {{date}} or until you turn it back on."
+        },
+        "done": {
+          "label": "Close chat",
+          "hint": "Mark this chat as finished. AI keeps replying; a new customer message opens it again",
+          "activeHint": "This chat is finished. AI keeps replying; a new customer message opens it again"
         }
       },
       "held": "Set to admin handling. The bot is quiet for now",
@@ -204,7 +209,8 @@
       "botMode": {
         "auto": "AI",
         "admin": "Admin",
-        "paused": "Paused"
+        "paused": "Paused",
+        "done": "Closed"
       }
     },
     "customerInfo": "Customer info",
@@ -251,12 +257,13 @@
       }
     },
     "done": {
-      "mark": "Mark done",
-      "reopen": "Reopen",
-      "marked": "Marked as done",
+      "label": "Close chat",
+      "hint": "Mark this chat as finished. AI keeps replying; a new customer message opens it again",
+      "activeHint": "This chat is finished. AI keeps replying; a new customer message opens it again",
+      "marked": "Chat closed",
       "reopened": "Chat reopened",
       "failed": "Could not change the chat status",
-      "hint": "The bot keeps replying; a new customer message opens it again"
+      "reopenHint": "Reopen the chat and let AI handle it"
     }
   },
   "customerTest": {

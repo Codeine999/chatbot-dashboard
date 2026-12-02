@@ -74,9 +74,10 @@ export type LineChatHistory = {
  * โหมดการตอบอัตโนมัติของบอทในหนึ่งห้องแชท
  * - auto:   บอทตอบเอง
  * - admin:  แอดมินเพิ่งตอบ บอทถูกพักไว้ชั่วคราวและกลับมาเองเมื่อครบเวลา
- * - paused: แอดมินสั่งพักบอทเอง (backend ยังไม่มี endpoint รองรับ)
+ * - paused: แอดมินสั่งพักบอทเอง
+ * - done:   ปิดการสนทนา (status = done) AI ยังตอบอัตโนมัติ ลูกค้าทักมาใหม่จะกลับมา open เอง
  */
-export type BotMode = "auto" | "admin" | "paused";
+export type BotMode = "auto" | "admin" | "paused" | "done";
 
 export type ResumeBotResponse = { status: string };
 

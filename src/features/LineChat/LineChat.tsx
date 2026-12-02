@@ -7,13 +7,11 @@ import { useAuthUser } from "@/features/auth/store/auth.store";
 import { useSearchParams } from "react-router-dom";
 import {
   ArrowUp,
-  CircleCheck,
   ChevronDown,
   ChevronLeft,
   Ellipsis,
   ImageIcon,
   LayoutGrid,
-  RotateCcw,
   Smile,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,7 +42,6 @@ import {
   useSendChatImage,
   useSelectedConversation,
   useSendLineMessage,
-  useSetConversationStatus,
 } from "./hooks/useLineChat";
 import type { InboxCountGroup, InboxQuickFilter } from "./services/inboxConversations.service";
 import { useFileDrop } from "./hooks/useFileDrop";
@@ -217,12 +214,14 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 /** สถานะที่บอทส่งต่อมาให้แอดมินตอบเอง — ต้องมีคนลงมือ จึงต้องเด่นกว่าแชทอื่น */
 const WAITING_ADMIN = "waiting_admin";
+/** แอดมินปิดการสนทนาแล้ว (แชทจบ) AI ยังตอบตามปกติ ลูกค้าทักใหม่ backend เปลี่ยนกลับเป็น open */
+const DONE = "done";
 
 const QUICK_FILTERS: { id: QuickFilterId; labelKey: string; soon?: boolean }[] = [
   { id: "all", labelKey: "line.quickFilter.all" },
   { id: "unread", labelKey: "line.quickFilter.unread" },
   { id: "waiting", labelKey: "line.quickFilter.waiting" },
-  { id: "done", labelKey: "line.quickFilter.done" },
+  // { id: "done", labelKey: "line.quickFilter.done" },
 ];
 
 /** ชิปช่องทาง: ตัวที่เลือกพื้นดำ ช่องที่ยังไม่เปิดใช้เป็นไอคอนจาง ๆ */
@@ -288,9 +287,9 @@ function QuickFilterTabs({
   counts: InboxCountGroup | undefined;
   onChange: (id: QuickFilterId) => void;
 }) {
-  const waitingCount = counts?.status.waitingAdmin ?? 0;
+  const waitingCount = counts?.status?.waitingAdmin ?? 0;
   const unreadCount = counts?.unread ?? 0;
-  const doneCount = counts?.status.done ?? 0;
+  const doneCount = counts?.status?.done ?? 0;
   const { t } = useTranslation("chat");
 
   return (
@@ -334,16 +333,22 @@ function QuickFilterTabs({
 /**
  * ป้ายสถานะข้างชื่อในแถวรายการ
  * - waiting: รอแอดมินตอบ (ส้ม)
+ * - done: ปิดแชทแล้ว (ฟ้า มินิมอล) แชทจบแล้ว แต่ AI ยังตอบถ้าลูกค้าทักมา
  * - new: ห้องใหม่ (ฟ้า) — ต้องมีข้อมูลจาก backend
  * - ai: ข้อความล่าสุดตอบโดย AI (ม่วง) — ต้องมีข้อมูลจาก backend
  */
-type RowTag = "waiting" | "new" | "ai";
+type RowTag = "waiting" | "done" | "new" | "ai";
 
 const ROW_TAG_STYLE: Record<RowTag, { label: string; className: string; dot: string }> = {
   waiting: {
     label: "line.status.waiting_admin_short",
     className: "bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300",
     dot: "bg-orange-600",
+  },
+  done: {
+    label: "line.status.done",
+    className: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
+    dot: "bg-sky-500",
   },
   new: {
     label: "line.tag.new",
@@ -371,15 +376,25 @@ function ConversationRowTag({ tag }: { tag: RowTag }) {
   );
 }
 
-/** ป้ายของแถวจากข้อมูลที่มีจริงตอนนี้ (ตอนนี้มีเฉพาะ waiting จาก status) */
+/** ป้ายของแถวจากข้อมูลที่มีจริงตอนนี้ (จาก status: waiting / done) */
 function rowTagOf(conversation: LineConversation): RowTag | null {
   if (conversation.status === WAITING_ADMIN) return "waiting";
+  if (conversation.status === DONE) return "done";
   return null;
 }
 
-/** ป้ายสถานะ: waiting_admin เป็นสีส้มพร้อมจุด สถานะอื่นเป็นป้ายเทากลาง ๆ */
+/** ป้ายสถานะ: waiting_admin สีส้ม, done (ปิดแชท) สีฟ้า พร้อมจุด สถานะอื่นเป็นป้ายเทากลาง ๆ */
 function ConversationStatusBadge({ status }: { status: string }) {
   const { t } = useTranslation("chat");
+
+  if (status === DONE) {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
+        <span className="size-1.5 rounded-full bg-sky-500" />
+        {t("line.status.done")}
+      </span>
+    );
+  }
 
   if (status !== WAITING_ADMIN) {
     return (
@@ -397,43 +412,13 @@ function ConversationStatusBadge({ status }: { status: string }) {
   );
 }
 
-/**
- * ทำเครื่องหมายว่าแชทนี้จบแล้ว (done) / เปิดอีกครั้ง (open) done ไม่ปิดบอท บอทยังตอบเหมือน open
- * ลูกค้าทักมาใหม่ backend เปลี่ยนเป็น open เอง ขอคุยแอดมินเป็น waiting_admin ตามปกติ
- */
-function CaseDoneButton({ conversation }: { conversation: LineConversation }) {
-  const { t } = useTranslation("chat");
-  const setStatus = useSetConversationStatus();
-  const isDone = conversation.status === "done";
-
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      disabled={setStatus.isPending}
-      title={isDone ? undefined : t("line.done.hint")}
-      aria-label={t(isDone ? "line.done.reopen" : "line.done.mark")}
-      onClick={() =>
-        setStatus.mutate({
-          conversationId: conversation.id,
-          platform: conversation.platform,
-          status: isDone ? "open" : "done",
-        })
-      }
-      className="h-8 cursor-pointer gap-1.5 rounded-full px-3 text-xs"
-    >
-      {isDone ? <RotateCcw className="size-3.5" /> : <CircleCheck className="size-3.5" />}
-      <span className="hidden sm:inline">{t(isDone ? "line.done.reopen" : "line.done.mark")}</span>
-    </Button>
-  );
-}
-
 export const LineChat = () => {
   const { t } = useTranslation("chat");
   const [searchParams] = useSearchParams();
   // dev เข้ามาตรวจระบบ เปิดห้องดูได้ แต่ไม่ล้างตัวเลขข้อความใหม่และแจ้งเตือนแทนทีมที่ดูแลจริง
   const countsAsReader = useAuthUser()?.role !== "dev";
-  const [selectedId, setSelectedId] = useState("");
+  const fromNotification = searchParams.get("conversationId");
+  const [selectedId, setSelectedId] = useState(() => fromNotification ?? "");
   /** ข้อความร่างแยกตามห้อง สลับห้องแล้วของแต่ละห้องยังอยู่ และไม่ติดไปห้องอื่น */
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   /** สถานะการส่งแยกตามห้อง: failed = ข้อความตัวอักษรส่งไม่สำเร็จ */
@@ -501,9 +486,9 @@ export const LineChat = () => {
 
   // ตัวเลขทั้งหมดมาจาก backend (นับทั้งตาราง); แท็บใช้ตัวเลขของช่องทางที่เลือกอยู่
   const channelCounts = {
-    all: counts?.allChannels.all ?? 0,
-    line: counts?.lineChannels.all ?? 0,
-    messenger: counts?.facebookChannels.all ?? 0,
+    all: counts?.allChannels?.all ?? 0,
+    line: counts?.lineChannels?.all ?? 0,
+    messenger: counts?.facebookChannels?.all ?? 0,
   };
   const tabCounts =
     channel === "line"
@@ -512,23 +497,28 @@ export const LineChat = () => {
         ? counts?.facebookChannels
         : counts?.allChannels;
 
-  // ห้องจากแจ้งเตือน (?conversationId=) เปิดครั้งเดียว ห้องหายไปแล้วจะได้ไม่วนเปิดซ้ำ
-  const notificationRoomUsedRef = useRef(false);
+  // จำ id จากแจ้งเตือน (?conversationId=) ล่าสุดไว้ เพื่อสลับห้องทันทีเมื่อกดแจ้งเตือนใหม่
+  // แต่ไม่วนเปิดซ้ำหากห้องเดิมหายไปแล้ว (400/403/404)
+  const lastNotificationIdRef = useRef<string | null>(fromNotification);
 
   useEffect(() => {
-    if (selectedId) return;
-
-    const fromNotification = searchParams.get("conversationId");
-    if (fromNotification && !notificationRoomUsedRef.current) {
-      notificationRoomUsedRef.current = true;
-      setSelectedId(fromNotification);
+    if (!fromNotification) {
+      lastNotificationIdRef.current = null;
       return;
     }
+    if (fromNotification === lastNotificationIdRef.current) return;
+    lastNotificationIdRef.current = fromNotification;
+    setSelectedId(fromNotification);
+    setIsChatOpenOnMobile(true);
+  }, [fromNotification]);
 
+  // ยังไม่มีห้องที่เลือก: เลือกห้องแรกของรายการจริง (ไม่ดึงจาก placeholder ของตัวกรองเก่า)
+  useEffect(() => {
+    if (selectedId || isPlaceholderData) return;
     if (conversations[0]) {
       setSelectedId(conversations[0].id);
     }
-  }, [selectedId, conversations, searchParams]);
+  }, [selectedId, isPlaceholderData, conversations]);
 
   const { conversation: selectedConversation, isMissing: isSelectedMissing } =
     useSelectedConversation(selectedId, conversations);
@@ -744,7 +734,6 @@ export const LineChat = () => {
       <div className="flex shrink-0 items-center gap-2">
         {selectedConversation && (
           <>
-            <CaseDoneButton conversation={selectedConversation} />
             <BotModeSelect conversation={selectedConversation} />
             <Button
               variant="outline"
@@ -839,7 +828,7 @@ export const LineChat = () => {
               <div className="px-3 py-3 text-xs text-destructive">{t("line.error")}</div>
             )}
 
-            {!conversationsQuery.isLoading && conversations.length === 0 && (
+            {!conversationsQuery.isLoading && !conversationsQuery.isError && conversations.length === 0 && (
               <div className="px-3 py-3 text-xs text-muted-foreground">{t("line.empty")}</div>
             )}
 
@@ -868,7 +857,7 @@ export const LineChat = () => {
 
               return (
                 <button
-                  key={conversation.id}
+                  key={`${conversation.platform ?? "line"}:${conversation.id}`}
                   type="button"
                   aria-current={isActive}
                   onClick={() => handleSelectConversation(conversation.id)}
