@@ -56,13 +56,13 @@ export const METRICS: Record<AnalyticsMetric, MetricDef> = {
       {
         key: "user",
         labelKey: "metric.chat.series.user",
-        color: ACCENT,
+        color: "var(--token-chat-user)",
         aliases: ["user"],
       },
       {
         key: "ai",
         labelKey: "metric.chat.series.ai",
-        color: "var(--token-ai)",
+        color: "var(--primary)",
         aliases: ["ai", "bot"],
       },
       {

@@ -185,6 +185,7 @@ html, body {
   --chart-accent: #5048e4;
   --token-line: #0d9488;
   --token-admin: #ea580c;
+  --token-chat-user: #2563eb;
   /* สีพื้นที่ใช้เว้นร่อง 2px ระหว่างแท่งที่ซ้อนกัน */
   --chart-surface: #ffffff;
 
@@ -261,6 +262,7 @@ html, body {
   --chart-accent: var(--token-ai);
   --token-line: #0d9488;
   --token-admin: #ea580c;
+  --token-chat-user: #60a5fa;
   --chart-surface: #262624;
 
   /* mock มีแค่โหมดสว่าง ชุดนี้เทียบจากโทนมืดของแอป */
