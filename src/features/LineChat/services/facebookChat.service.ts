@@ -7,6 +7,8 @@ import type {
   LineChatSender,
   LineConversation,
   ResumeBotResponse,
+  RoomStatusResponse,
+  SettableRoomStatus,
 } from "../types/lineChat.type";
 import { CHAT_IMAGE_TIMEOUT_MS, toChatImageForm } from "../utils/chatImage";
 import { fallbackAvatar } from "../utils/fallbackAvatar";
@@ -204,4 +206,8 @@ export const facebookChatApi = {
     return res.data;
   },
 
+  setStatus: async (conversationId: string, status: SettableRoomStatus): Promise<RoomStatusResponse> => {
+    const res = await api.patch<RoomStatusResponse>(`${BASE}/${conversationId}/status`, { status });
+    return res.data;
+  },
 };

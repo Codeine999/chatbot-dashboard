@@ -128,7 +128,8 @@
     "quickFilter": {
       "all": "All",
       "unread": "Unread",
-      "waiting": "Needs admin"
+      "waiting": "Needs admin",
+      "done": "Done"
     },
     "soon": "Soon",
     "preview": {
@@ -149,7 +150,8 @@
     "status": {
       "waiting_admin": "Waiting for admin",
       "waiting_admin_short": "Needs reply",
-      "open": "Open"
+      "open": "Open",
+      "done": "Done"
     },
     "bot": {
       "title": "Auto-reply",
@@ -247,6 +249,14 @@
         "unknown": "Not sure the image reached the customer. Check the chat before sending again",
         "retrying": "{{channel}} has not accepted the image yet; it will be retried automatically"
       }
+    },
+    "done": {
+      "mark": "Mark done",
+      "reopen": "Reopen",
+      "marked": "Marked as done",
+      "reopened": "Chat reopened",
+      "failed": "Could not change the chat status",
+      "hint": "The bot keeps replying; a new customer message opens it again"
     }
   },
   "customerTest": {

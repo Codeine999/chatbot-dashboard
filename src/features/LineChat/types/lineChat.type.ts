@@ -44,6 +44,12 @@ export type LineConversation = {
   grade?: string | null;
 };
 
+/** สถานะที่แอดมินตั้งเองได้ (waiting_admin มาจากลูกค้าขอคุยแอดมินเท่านั้น) */
+export type SettableRoomStatus = "open" | "done";
+
+/** ผลของ PATCH .../status */
+export type RoomStatusResponse = { id: string; status: string };
+
 export type LineChatHistory = {
   id: string;
   conversationId: string;

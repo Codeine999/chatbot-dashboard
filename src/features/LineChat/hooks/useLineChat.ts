@@ -23,6 +23,7 @@ import type {
   ConversationPlatform,
   LineChatHistory,
   LineConversation,
+  SettableRoomStatus,
 } from "../types/lineChat.type";
 
 const POLL_INTERVAL_MS = 2000;
@@ -79,12 +80,6 @@ export function useConversationCounts() {
   });
 }
 
-const isUnreachableRoomError = (error: unknown) => {
-  if (!axios.isAxiosError(error)) return false;
-  const status = error.response?.status;
-  return status === 400 || status === 403 || status === 404;
-};
-
 /**
  * ห้องที่เปิดอยู่: หาในรายการที่โหลดก่อน ไม่มี (ถูกกรองออก อยู่หน้าหลัง ๆ หรือเปิดจากแจ้งเตือน) จึงดึงห้องนั้นห้องเดียว
  * ระหว่างอยู่ในรายการจะเก็บข้อมูลล่าสุดลง cache ของห้องเดี่ยวไว้ หลุดจากรายการ (เช่นสลับแท็บ) จึงแสดงต่อได้ทันทีไม่กระพริบ
@@ -102,14 +97,14 @@ export function useSelectedConversation(conversationId: string, conversations: L
     queryKey: roomKey(conversationId),
     queryFn: () => inboxConversationsApi.getConversation(conversationId),
     enabled: Boolean(conversationId) && !listed,
-    refetchInterval: (query) => (isUnreachableRoomError(query.state.error) ? false : POLL_INTERVAL_MS),
+    refetchInterval: POLL_INTERVAL_MS,
     retry: false,
   });
 
   return {
     conversation: listed ?? (conversationId ? room.data : undefined),
-    /** ห้องนี้ไม่มีแล้ว รูปแบบ id ผิด หรือไม่ใช่ห้องที่แอดมินคนนี้เปิดได้ */
-    isMissing: isUnreachableRoomError(room.error),
+    /** ห้องนี้ไม่มีแล้ว หรือไม่ใช่ห้องที่แอดมินคนนี้เปิดได้ */
+    isMissing: axios.isAxiosError(room.error) && room.error.response?.status === 404,
   };
 }
 
@@ -301,6 +296,34 @@ function patchRoomInCache(
       return "lineMember" in current ? patch(current) : current;
     }
   );
+}
+
+/**
+ * ตั้งสถานะห้องเอง (done = แชทจบแล้ว / open = เปิดอีกครั้ง) แก้ cache ทันที แล้วรีเฟรชรายการกับตัวเลข
+ * (ห้องย้ายแท็บ: รายการที่กรองไว้จะเอาห้องออกหลังรีเฟรช)
+ */
+export function useSetConversationStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      conversationId,
+      platform,
+      status,
+    }: {
+      conversationId: string;
+      platform?: ConversationPlatform;
+      status: SettableRoomStatus;
+    }) => inboxApi(platform).setStatus(conversationId, status),
+    onSuccess: (result, { conversationId, platform, status }) => {
+      patchRoomInCache(queryClient, conversationId, platform, (room) => ({ ...room, status: result.status }));
+      void queryClient.invalidateQueries({ queryKey: INBOX_CONVERSATIONS_KEY });
+      toast.success(i18n.t(status === "done" ? "chat:line.done.marked" : "chat:line.done.reopened"));
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, i18n.t("chat:line.done.failed")));
+    },
+  });
 }
 
 const BOT_MODE_TOAST: Record<BotMode, { ok: string; failed: string }> = {

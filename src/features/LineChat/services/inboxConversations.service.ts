@@ -12,7 +12,7 @@ const BASE = "/admin/inbox/conversations";
 export type InboxChannel = "all" | "line" | "messenger";
 
 /** แท็บกรองด่วน */
-export type InboxQuickFilter = "all" | "unread" | "waiting";
+export type InboxQuickFilter = "all" | "unread" | "waiting" | "done";
 
 export type InboxListParams = {
   channel: InboxChannel;
@@ -32,7 +32,7 @@ export type ConversationPage = {
 export type InboxCountGroup = {
   all: number;
   unread: number;
-  status: { waitingAdmin: number; open: number };
+  status: { waitingAdmin: number; open: number; done: number };
 };
 
 export type InboxCounts = {
@@ -47,12 +47,19 @@ type InboxRoom =
   | (Omit<LineConversation, "platform"> & { platform: "line" })
   | (ChannelRoom & { platform: "facebook" });
 
+const isFacebookPlatform = (platform: unknown) => {
+  const normalized = String(platform ?? "").toLowerCase();
+  return normalized === "facebook" || normalized === "messenger";
+};
+
 const toConversation = (room: InboxRoom): LineConversation =>
-  room.platform === "facebook" ? toFacebookConversation(room) : { ...room, platform: "line" };
+  isFacebookPlatform(room.platform)
+    ? toFacebookConversation(room as ChannelRoom)
+    : { ...(room as Omit<LineConversation, "platform">), platform: "line" };
 
 const toQuery = ({ channel, filter, q, order }: InboxListParams) => ({
   channel: channel === "messenger" ? "facebook" : channel,
-  status: filter === "waiting" ? "waiting_admin" : undefined,
+  status: filter === "waiting" ? "waiting_admin" : filter === "done" ? "done" : undefined,
   unread: filter === "unread" ? true : undefined,
   q: q.trim() || undefined,
   order,
@@ -62,10 +69,11 @@ export const inboxConversationsApi = {
   getConversations: async (
     params: InboxListParams & { limit: number; cursor?: string }
   ): Promise<ConversationPage> => {
-    const res = await api.get<{ items: InboxRoom[]; nextCursor: string | null }>(BASE, {
+    const res = await api.get<{ items?: InboxRoom[]; nextCursor?: string | null }>(BASE, {
       params: { ...toQuery(params), limit: params.limit, cursor: params.cursor },
     });
-    return { items: res.data.items.map(toConversation), nextCursor: res.data.nextCursor ?? null };
+    const items = Array.isArray(res.data?.items) ? res.data.items : [];
+    return { items: items.map(toConversation), nextCursor: res.data?.nextCursor ?? null };
   },
 
   getCounts: async (): Promise<InboxCounts> => {

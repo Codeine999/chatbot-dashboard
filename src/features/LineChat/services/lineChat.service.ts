@@ -4,6 +4,8 @@ import type {
   BotModeResponse,
   LineChatHistory,
   ResumeBotResponse,
+  RoomStatusResponse,
+  SettableRoomStatus,
 } from "../types/lineChat.type";
 
 type ListResponse<T> =
@@ -130,4 +132,12 @@ export const lineChatApi = {
     return res.data;
   },
 
+  /**
+   * ตั้งสถานะห้องเอง: done = แชทนี้จบแล้ว (บอทยังตอบเหมือน open) / open = กลับมาเปิด
+   * ลูกค้าทักใหม่ backend เปลี่ยน done เป็น open เอง ขอคุยแอดมินเป็น waiting_admin ตามปกติ
+   */
+  setStatus: async (conversationId: string, status: SettableRoomStatus): Promise<RoomStatusResponse> => {
+    const res = await api.patch<RoomStatusResponse>(`/line/conversations/${conversationId}/status`, { status });
+    return res.data;
+  },
 };

@@ -5,7 +5,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { UserAvatar } from "@/features/user/components/UserVisuals";
 import { useAuthUser } from "@/features/auth/store/auth.store";
 import { useSearchParams } from "react-router-dom";
-import { ArrowUp, ChevronDown, ChevronLeft, Ellipsis, ImageIcon, LayoutGrid, Smile } from "lucide-react";
+import {
+  ArrowUp,
+  CircleCheck,
+  ChevronDown,
+  ChevronLeft,
+  Ellipsis,
+  ImageIcon,
+  LayoutGrid,
+  RotateCcw,
+  Smile,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { SearchIcon, SidebarToggleIcon } from "@/components/navbar/icons";
@@ -34,6 +44,7 @@ import {
   useSendChatImage,
   useSelectedConversation,
   useSendLineMessage,
+  useSetConversationStatus,
 } from "./hooks/useLineChat";
 import type { InboxCountGroup, InboxQuickFilter } from "./services/inboxConversations.service";
 import { useFileDrop } from "./hooks/useFileDrop";
@@ -211,6 +222,7 @@ const QUICK_FILTERS: { id: QuickFilterId; labelKey: string; soon?: boolean }[] =
   { id: "all", labelKey: "line.quickFilter.all" },
   { id: "unread", labelKey: "line.quickFilter.unread" },
   { id: "waiting", labelKey: "line.quickFilter.waiting" },
+  { id: "done", labelKey: "line.quickFilter.done" },
 ];
 
 /** ชิปช่องทาง: ตัวที่เลือกพื้นดำ ช่องที่ยังไม่เปิดใช้เป็นไอคอนจาง ๆ */
@@ -276,8 +288,9 @@ function QuickFilterTabs({
   counts: InboxCountGroup | undefined;
   onChange: (id: QuickFilterId) => void;
 }) {
-  const waitingCount = counts?.status?.waitingAdmin ?? 0;
+  const waitingCount = counts?.status.waitingAdmin ?? 0;
   const unreadCount = counts?.unread ?? 0;
+  const doneCount = counts?.status.done ?? 0;
   const { t } = useTranslation("chat");
 
   return (
@@ -302,6 +315,9 @@ function QuickFilterTabs({
             {/* จำนวนที่รอแอดมินโชว์เฉพาะเมื่อมี เพื่อให้เห็นภาระงานโดยไม่ต้องกดเข้าไป */}
             {item.id === "unread" && unreadCount > 0 && (
               <span className={isActive ? "text-primary/70" : "text-muted-foreground"}>{unreadCount}</span>
+            )}
+            {item.id === "done" && doneCount > 0 && (
+              <span className={isActive ? "text-primary/70" : "text-muted-foreground"}>{doneCount}</span>
             )}
             {item.id === "waiting" && waitingCount > 0 && (
               <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-orange-600 px-1.5 text-[11px] font-semibold text-white">
@@ -381,13 +397,43 @@ function ConversationStatusBadge({ status }: { status: string }) {
   );
 }
 
+/**
+ * ทำเครื่องหมายว่าแชทนี้จบแล้ว (done) / เปิดอีกครั้ง (open) done ไม่ปิดบอท บอทยังตอบเหมือน open
+ * ลูกค้าทักมาใหม่ backend เปลี่ยนเป็น open เอง ขอคุยแอดมินเป็น waiting_admin ตามปกติ
+ */
+function CaseDoneButton({ conversation }: { conversation: LineConversation }) {
+  const { t } = useTranslation("chat");
+  const setStatus = useSetConversationStatus();
+  const isDone = conversation.status === "done";
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={setStatus.isPending}
+      title={isDone ? undefined : t("line.done.hint")}
+      aria-label={t(isDone ? "line.done.reopen" : "line.done.mark")}
+      onClick={() =>
+        setStatus.mutate({
+          conversationId: conversation.id,
+          platform: conversation.platform,
+          status: isDone ? "open" : "done",
+        })
+      }
+      className="h-8 cursor-pointer gap-1.5 rounded-full px-3 text-xs"
+    >
+      {isDone ? <RotateCcw className="size-3.5" /> : <CircleCheck className="size-3.5" />}
+      <span className="hidden sm:inline">{t(isDone ? "line.done.reopen" : "line.done.mark")}</span>
+    </Button>
+  );
+}
+
 export const LineChat = () => {
   const { t } = useTranslation("chat");
   const [searchParams] = useSearchParams();
   // dev เข้ามาตรวจระบบ เปิดห้องดูได้ แต่ไม่ล้างตัวเลขข้อความใหม่และแจ้งเตือนแทนทีมที่ดูแลจริง
   const countsAsReader = useAuthUser()?.role !== "dev";
-  const fromNotification = searchParams.get("conversationId");
-  const [selectedId, setSelectedId] = useState(() => fromNotification ?? "");
+  const [selectedId, setSelectedId] = useState("");
   /** ข้อความร่างแยกตามห้อง สลับห้องแล้วของแต่ละห้องยังอยู่ และไม่ติดไปห้องอื่น */
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   /** สถานะการส่งแยกตามห้อง: failed = ข้อความตัวอักษรส่งไม่สำเร็จ */
@@ -455,9 +501,9 @@ export const LineChat = () => {
 
   // ตัวเลขทั้งหมดมาจาก backend (นับทั้งตาราง); แท็บใช้ตัวเลขของช่องทางที่เลือกอยู่
   const channelCounts = {
-    all: counts?.allChannels?.all ?? 0,
-    line: counts?.lineChannels?.all ?? 0,
-    messenger: counts?.facebookChannels?.all ?? 0,
+    all: counts?.allChannels.all ?? 0,
+    line: counts?.lineChannels.all ?? 0,
+    messenger: counts?.facebookChannels.all ?? 0,
   };
   const tabCounts =
     channel === "line"
@@ -466,28 +512,23 @@ export const LineChat = () => {
         ? counts?.facebookChannels
         : counts?.allChannels;
 
-  // จำ id จากแจ้งเตือน (?conversationId=) ล่าสุดไว้ เพื่อสลับห้องทันทีเมื่อกดแจ้งเตือนใหม่
-  // แต่ไม่วนเปิดซ้ำหากห้องเดิมหายไปแล้ว (400/403/404)
-  const lastNotificationIdRef = useRef<string | null>(fromNotification);
+  // ห้องจากแจ้งเตือน (?conversationId=) เปิดครั้งเดียว ห้องหายไปแล้วจะได้ไม่วนเปิดซ้ำ
+  const notificationRoomUsedRef = useRef(false);
 
   useEffect(() => {
-    if (!fromNotification) {
-      lastNotificationIdRef.current = null;
+    if (selectedId) return;
+
+    const fromNotification = searchParams.get("conversationId");
+    if (fromNotification && !notificationRoomUsedRef.current) {
+      notificationRoomUsedRef.current = true;
+      setSelectedId(fromNotification);
       return;
     }
-    if (fromNotification === lastNotificationIdRef.current) return;
-    lastNotificationIdRef.current = fromNotification;
-    setSelectedId(fromNotification);
-    setIsChatOpenOnMobile(true);
-  }, [fromNotification]);
 
-  // ยังไม่มีห้องที่เลือก: เลือกห้องแรกของรายการจริง (ไม่ดึงจาก placeholder ของตัวกรองเก่า)
-  useEffect(() => {
-    if (selectedId || isPlaceholderData) return;
     if (conversations[0]) {
       setSelectedId(conversations[0].id);
     }
-  }, [selectedId, isPlaceholderData, conversations]);
+  }, [selectedId, conversations, searchParams]);
 
   const { conversation: selectedConversation, isMissing: isSelectedMissing } =
     useSelectedConversation(selectedId, conversations);
@@ -703,6 +744,7 @@ export const LineChat = () => {
       <div className="flex shrink-0 items-center gap-2">
         {selectedConversation && (
           <>
+            <CaseDoneButton conversation={selectedConversation} />
             <BotModeSelect conversation={selectedConversation} />
             <Button
               variant="outline"
@@ -797,7 +839,7 @@ export const LineChat = () => {
               <div className="px-3 py-3 text-xs text-destructive">{t("line.error")}</div>
             )}
 
-            {!conversationsQuery.isLoading && !conversationsQuery.isError && conversations.length === 0 && (
+            {!conversationsQuery.isLoading && conversations.length === 0 && (
               <div className="px-3 py-3 text-xs text-muted-foreground">{t("line.empty")}</div>
             )}
 
@@ -826,7 +868,7 @@ export const LineChat = () => {
 
               return (
                 <button
-                  key={`${conversation.platform ?? "line"}:${conversation.id}`}
+                  key={conversation.id}
                   type="button"
                   aria-current={isActive}
                   onClick={() => handleSelectConversation(conversation.id)}
