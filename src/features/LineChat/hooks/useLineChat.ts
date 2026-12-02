@@ -1,16 +1,23 @@
 import {
   type InfiniteData,
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import axios from "axios";
 import { toast } from "sonner";
 import i18n from "@/i18n";
 import { getApiErrorMessage } from "@/api/api";
 import { inboxApi } from "../services/inboxApi";
 import { chatAttachmentErrorMessage, chatDeliveryStatusMessage } from "../utils/chatSendError";
-import type { ConversationPage } from "../services/lineChat.service";
+import {
+  inboxConversationsApi,
+  type ConversationPage,
+  type InboxListParams,
+} from "../services/inboxConversations.service";
 import type {
   BotMode,
   ConversationPlatform,
@@ -21,57 +28,88 @@ import type {
 const POLL_INTERVAL_MS = 2000;
 const MESSAGE_PAGE_SIZE = 20;
 
-const CONVERSATION_PAGE_SIZE = 30;
+/** ห้องต่อหน้าของรายการแชท: โหลดทีละหน้า ไม่โหลดทุกห้องทีเดียว */
+const CONVERSATION_PAGE_SIZE = 20;
 
-/** cache ของรายการห้องแยกตามช่องทาง (LINE ใช้ key เดิม) */
-export const conversationsKey = (platform: ConversationPlatform | undefined) =>
-  platform === "messenger" ? (["facebook-conversations"] as const) : (["line-conversations"] as const);
-
-/** รายการห้องของช่องทางเดียวแบบแบ่งหน้า (cursor) poll จะดึงทุกหน้าที่โหลดไว้ใหม่ตามลำดับ */
-function useChannelConversations(platform: "line" | "messenger") {
-  return useInfiniteQuery({
-    queryKey: conversationsKey(platform),
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      inboxApi(platform).getConversations({ limit: CONVERSATION_PAGE_SIZE, cursor: pageParam }),
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    refetchInterval: POLL_INTERVAL_MS,
-    // ห้องที่ขยับขึ้นมาระหว่างโหลดหน้าถัดไปอาจซ้ำข้ามหน้า จึงตัดซ้ำตาม id
-    select: (data) => {
-      const seen = new Set<string>();
-      return data.pages
-        .flatMap((page) => page.items)
-        .filter((room) => (seen.has(room.id) ? false : (seen.add(room.id), true)));
-    },
-  });
-}
+/**
+ * prefix ของ cache ห้องทั้งหมด (รายการทุกตัวกรอง จำนวนห้อง และห้องเดี่ยว)
+ * invalidate ด้วย prefix นี้จึงรีเฟรชทั้งรายการและตัวเลขพร้อมกัน
+ */
+export const INBOX_CONVERSATIONS_KEY = ["inbox-conversations"] as const;
+const COUNTS_KEY = [...INBOX_CONVERSATIONS_KEY, "counts"] as const;
+const roomKey = (conversationId: string) => [...INBOX_CONVERSATIONS_KEY, "room", conversationId] as const;
 
 const EMPTY_ROOMS: LineConversation[] = [];
 
 /**
- * รายการห้องรวมทุกช่องทาง (LINE + Facebook) หน้าแชทกรองตามช่องทางเอง
- * ช่องทางหนึ่งโหลดไม่สำเร็จไม่ทำให้อีกช่องทางหาย: ถือว่า error เมื่อล้มทั้งคู่เท่านั้น
+ * รายการห้องตามช่องทาง / แท็บ / คำค้น / ลำดับ ที่เลือก ทีละหน้า (cursor)
+ * เปลี่ยนตัวเลือกใด ๆ = query ใหม่ เริ่มจากหน้าแรก; poll ดึงหน้าที่โหลดไว้ใหม่ตามลำดับ
  */
-export function useConversations() {
-  const line = useChannelConversations("line");
-  const facebook = useChannelConversations("messenger");
-  const lineRooms = line.data ?? EMPTY_ROOMS;
-  const facebookRooms = facebook.data ?? EMPTY_ROOMS;
+export function useConversations(params: InboxListParams) {
+  const query = useInfiniteQuery({
+    queryKey: [...INBOX_CONVERSATIONS_KEY, "list", params],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      inboxConversationsApi.getConversations({ ...params, limit: CONVERSATION_PAGE_SIZE, cursor: pageParam }),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    refetchInterval: POLL_INTERVAL_MS,
+    // เปลี่ยนตัวกรองแล้วให้รายการเดิมค้างไว้จนหน้าใหม่มา ไม่กระพริบว่าง
+    placeholderData: keepPreviousData,
+    // ห้องที่ขยับขึ้นมาระหว่างโหลดหน้าถัดไปอาจซ้ำข้ามหน้า จึงตัดซ้ำตาม platform + id
+    select: (data) => {
+      const seen = new Set<string>();
+      return data.pages
+        .flatMap((page) => page.items)
+        .filter((room) => {
+          const key = `${room.platform}:${room.id}`;
+          return seen.has(key) ? false : (seen.add(key), true);
+        });
+    },
+  });
 
-  const data = useMemo(() => [...lineRooms, ...facebookRooms], [lineRooms, facebookRooms]);
+  return { ...query, data: query.data ?? EMPTY_ROOMS };
+}
+
+/** จำนวนห้อง (ทุกช่องทาง / LINE / Facebook) สำหรับชิปและแท็บ ไม่ขึ้นกับหน้าที่โหลด */
+export function useConversationCounts() {
+  return useQuery({
+    queryKey: COUNTS_KEY,
+    queryFn: inboxConversationsApi.getCounts,
+    refetchInterval: POLL_INTERVAL_MS,
+  });
+}
+
+const isUnreachableRoomError = (error: unknown) => {
+  if (!axios.isAxiosError(error)) return false;
+  const status = error.response?.status;
+  return status === 400 || status === 403 || status === 404;
+};
+
+/**
+ * ห้องที่เปิดอยู่: หาในรายการที่โหลดก่อน ไม่มี (ถูกกรองออก อยู่หน้าหลัง ๆ หรือเปิดจากแจ้งเตือน) จึงดึงห้องนั้นห้องเดียว
+ * ระหว่างอยู่ในรายการจะเก็บข้อมูลล่าสุดลง cache ของห้องเดี่ยวไว้ หลุดจากรายการ (เช่นสลับแท็บ) จึงแสดงต่อได้ทันทีไม่กระพริบ
+ * แล้วค่อยดึงใหม่เบื้องหลัง
+ */
+export function useSelectedConversation(conversationId: string, conversations: LineConversation[]) {
+  const queryClient = useQueryClient();
+  const listed = conversationId ? conversations.find((room) => room.id === conversationId) : undefined;
+
+  useEffect(() => {
+    if (listed) queryClient.setQueryData(roomKey(listed.id), listed);
+  }, [listed, queryClient]);
+
+  const room = useQuery({
+    queryKey: roomKey(conversationId),
+    queryFn: () => inboxConversationsApi.getConversation(conversationId),
+    enabled: Boolean(conversationId) && !listed,
+    refetchInterval: (query) => (isUnreachableRoomError(query.state.error) ? false : POLL_INTERVAL_MS),
+    retry: false,
+  });
 
   return {
-    data,
-    isLoading: line.isLoading || facebook.isLoading,
-    isError: line.isError && facebook.isError,
-    hasNextPage: Boolean(line.hasNextPage || facebook.hasNextPage),
-    isFetchingNextPage: line.isFetchingNextPage || facebook.isFetchingNextPage,
-    fetchNextPage: async () => {
-      await Promise.all([
-        line.hasNextPage ? line.fetchNextPage() : undefined,
-        facebook.hasNextPage ? facebook.fetchNextPage() : undefined,
-      ]);
-    },
+    conversation: listed ?? (conversationId ? room.data : undefined),
+    /** ห้องนี้ไม่มีแล้ว รูปแบบ id ผิด หรือไม่ใช่ห้องที่แอดมินคนนี้เปิดได้ */
+    isMissing: isUnreachableRoomError(room.error),
   };
 }
 
@@ -155,7 +193,7 @@ export function usePollConversationMessages(
         };
       });
 
-      queryClient.invalidateQueries({ queryKey: conversationsKey(platform) });
+      queryClient.invalidateQueries({ queryKey: INBOX_CONVERSATIONS_KEY });
     };
 
     const intervalId = window.setInterval(() => {
@@ -183,7 +221,7 @@ export type SendTarget = {
 function useAppendSentMessage() {
   const queryClient = useQueryClient();
 
-  return (message: LineChatHistory, { conversationId, platform }: SendTarget) => {
+  return (message: LineChatHistory, { conversationId }: SendTarget) => {
     queryClient.setQueryData(
       ["line-conversation-messages", conversationId],
       (current: InfiniteData<LineChatHistory[]> | undefined) => {
@@ -196,7 +234,7 @@ function useAppendSentMessage() {
         };
       }
     );
-    void queryClient.invalidateQueries({ queryKey: conversationsKey(platform) });
+    void queryClient.invalidateQueries({ queryKey: INBOX_CONVERSATIONS_KEY });
   };
 }
 
@@ -240,6 +278,31 @@ export function useSendChatImage() {
   });
 }
 
+/** แก้ห้องเดียวในทุก cache ของห้อง (รายการทุกตัวกรองและห้องเดี่ยว) ทันที ไม่ต้องรอ poll รอบถัดไป */
+function patchRoomInCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  conversationId: string,
+  platform: ConversationPlatform | undefined,
+  update: (room: LineConversation) => LineConversation
+) {
+  const patch = (room: LineConversation) =>
+    room.id === conversationId && (room.platform ?? "line") === (platform ?? "line") ? update(room) : room;
+  queryClient.setQueriesData<InfiniteData<ConversationPage> | LineConversation>(
+    { queryKey: INBOX_CONVERSATIONS_KEY },
+    (current) => {
+      if (!current) return current;
+      if ("pages" in current) {
+        return {
+          ...current,
+          pages: current.pages.map((page) => ({ ...page, items: page.items.map(patch) })),
+        };
+      }
+      // cache ตัวเลข (counts) ไม่ใช่ห้อง ปล่อยไว้ตามเดิม
+      return "lineMember" in current ? patch(current) : current;
+    }
+  );
+}
+
 const BOT_MODE_TOAST: Record<BotMode, { ok: string; failed: string }> = {
   auto: { ok: "chat:line.bot.resumed", failed: "chat:line.bot.resumeFailed" },
   admin: { ok: "chat:line.bot.held", failed: "chat:line.bot.holdFailed" },
@@ -268,24 +331,14 @@ export function useChangeBotMode() {
       return { status: res.status, botMode: "auto" as const, botMuteUntil: null };
     },
     onSuccess: (result, { conversationId, mode, platform }) => {
-      // แก้ห้องใน cache ทันที ไม่รอ poll รอบถัดไป (โครงสร้างแบบแบ่งหน้า)
-      queryClient.setQueryData(conversationsKey(platform), (current: InfiniteData<ConversationPage> | undefined) => {
-        const patch = (room: LineConversation) =>
-          room.id === conversationId
-            ? {
-                ...room,
-                botMode: result.botMode,
-                botMuteUntil: result.botMuteUntil,
-                status: result.status ?? room.status,
-              }
-            : room;
-        if (!current?.pages) return current;
-        return {
-          ...current,
-          pages: current.pages.map((page) => ({ ...page, items: page.items.map(patch) })),
-        };
-      });
-      void queryClient.invalidateQueries({ queryKey: conversationsKey(platform) });
+      // แก้ห้องใน cache ทันที ไม่รอ poll รอบถัดไป
+      patchRoomInCache(queryClient, conversationId, platform, (room) => ({
+        ...room,
+        botMode: result.botMode,
+        botMuteUntil: result.botMuteUntil,
+        status: result.status ?? room.status,
+      }));
+      void queryClient.invalidateQueries({ queryKey: INBOX_CONVERSATIONS_KEY });
       toast.success(i18n.t(BOT_MODE_TOAST[mode].ok));
     },
     onError: (error, { mode }) => {
@@ -326,7 +379,7 @@ export function useMarkLineConversationRead(
 
     inboxApi(platform)
       .markRead(conversationId)
-      .then(() => queryClient.invalidateQueries({ queryKey: conversationsKey(platform) }))
+      .then(() => queryClient.invalidateQueries({ queryKey: INBOX_CONVERSATIONS_KEY }))
       .then(() => {
         failuresRef.current = 0;
       })

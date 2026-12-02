@@ -26,13 +26,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   useConversationMessages,
+  useConversationCounts,
   useConversations,
   useImageMediaRefresh,
   useMarkLineConversationRead,
   usePollConversationMessages,
   useSendChatImage,
+  useSelectedConversation,
   useSendLineMessage,
 } from "./hooks/useLineChat";
+import type { InboxCountGroup, InboxQuickFilter } from "./services/inboxConversations.service";
 import { useFileDrop } from "./hooks/useFileDrop";
 import { ImageAttachment } from "./components/ImageAttachment";
 import { CHAT_IMAGE_ACCEPT, validateChatImage } from "./utils/chatImage";
@@ -196,11 +199,10 @@ function MessageContent({
   return <p className="whitespace-pre-wrap leading-relaxed text-inherit">{message.text ?? "-"}</p>;
 }
 
-const INITIAL_VISIBLE_CONVERSATIONS = 12;
-const LOAD_MORE_CONVERSATIONS = 10;
-
 type ChannelId = "all" | "line" | "messenger" | "tiktok";
-type QuickFilterId = "all" | "unread" | "waiting";
+type QuickFilterId = InboxQuickFilter;
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 /** สถานะที่บอทส่งต่อมาให้แอดมินตอบเอง — ต้องมีคนลงมือ จึงต้องเด่นกว่าแชทอื่น */
 const WAITING_ADMIN = "waiting_admin";
@@ -266,13 +268,16 @@ function ChannelChips({
 /** ตัวกรองด่วนแบบแท็บขีดเส้นใต้ ตัวที่เลือกขีดดำ */
 function QuickFilterTabs({
   value,
-  waitingCount,
+  counts,
   onChange,
 }: {
   value: QuickFilterId;
-  waitingCount: number;
+  /** จำนวนของช่องทางที่เลือกอยู่ ยังไม่มา = ไม่แสดงตัวเลข */
+  counts: InboxCountGroup | undefined;
   onChange: (id: QuickFilterId) => void;
 }) {
+  const waitingCount = counts?.status?.waitingAdmin ?? 0;
+  const unreadCount = counts?.unread ?? 0;
   const { t } = useTranslation("chat");
 
   return (
@@ -295,6 +300,9 @@ function QuickFilterTabs({
           >
             {t(item.labelKey)}
             {/* จำนวนที่รอแอดมินโชว์เฉพาะเมื่อมี เพื่อให้เห็นภาระงานโดยไม่ต้องกดเข้าไป */}
+            {item.id === "unread" && unreadCount > 0 && (
+              <span className={isActive ? "text-primary/70" : "text-muted-foreground"}>{unreadCount}</span>
+            )}
             {item.id === "waiting" && waitingCount > 0 && (
               <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-orange-600 px-1.5 text-[11px] font-semibold text-white">
                 {waitingCount}
@@ -378,7 +386,8 @@ export const LineChat = () => {
   const [searchParams] = useSearchParams();
   // dev เข้ามาตรวจระบบ เปิดห้องดูได้ แต่ไม่ล้างตัวเลขข้อความใหม่และแจ้งเตือนแทนทีมที่ดูแลจริง
   const countsAsReader = useAuthUser()?.role !== "dev";
-  const [selectedId, setSelectedId] = useState("");
+  const fromNotification = searchParams.get("conversationId");
+  const [selectedId, setSelectedId] = useState(() => fromNotification ?? "");
   /** ข้อความร่างแยกตามห้อง สลับห้องแล้วของแต่ละห้องยังอยู่ และไม่ติดไปห้องอื่น */
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   /** สถานะการส่งแยกตามห้อง: failed = ข้อความตัวอักษรส่งไม่สำเร็จ */
@@ -396,15 +405,27 @@ export const LineChat = () => {
   const [search, setSearch] = useState("");
   const [channel, setChannel] = useState<ChannelId>("all");
   const [quickFilter, setQuickFilter] = useState<QuickFilterId>("all");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [isNewestFirst, setIsNewestFirst] = useState(true);
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_CONVERSATIONS);
   const messageListRef = useRef<HTMLDivElement>(null);
   const preservingScrollRef = useRef(false);
 
-  const conversationsQuery = useConversations();
-  // ห่อด้วย useMemo ไม่งั้น `?? []` สร้าง array ใหม่ทุก render แล้ว useMemo ที่อ้างถึงคำนวณซ้ำทุกครั้ง
-  const conversations = useMemo(() => conversationsQuery.data ?? [], [conversationsQuery.data]);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = conversationsQuery;
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  // backend กรองช่องทาง / แท็บ / คำค้น และเรียงให้ทั้งตาราง แล้วส่งมาทีละหน้า
+  const conversationsQuery = useConversations({
+    channel: channel === "tiktok" ? "all" : channel,
+    filter: quickFilter,
+    q: debouncedSearch,
+    order: isNewestFirst ? "newest" : "oldest",
+  });
+  const conversations = conversationsQuery.data;
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, isPlaceholderData } = conversationsQuery;
+  const countsQuery = useConversationCounts();
+  const counts = countsQuery.data;
 
   const notificationsQuery = useNotifications();
   const markConversationNotificationsAsRead =
@@ -432,108 +453,50 @@ export const LineChat = () => {
     return ids;
   }, [notificationsQuery.data]);
 
-  const sortedConversations = useMemo(() => {
-    const direction = isNewestFirst ? 1 : -1;
+  // ตัวเลขทั้งหมดมาจาก backend (นับทั้งตาราง); แท็บใช้ตัวเลขของช่องทางที่เลือกอยู่
+  const channelCounts = {
+    all: counts?.allChannels?.all ?? 0,
+    line: counts?.lineChannels?.all ?? 0,
+    messenger: counts?.facebookChannels?.all ?? 0,
+  };
+  const tabCounts =
+    channel === "line"
+      ? counts?.lineChannels
+      : channel === "messenger"
+        ? counts?.facebookChannels
+        : counts?.allChannels;
 
-    // backend เรียง waiting_admin ไว้บนสุดอยู่แล้ว ถ้าเรียงตามเวลาอย่างเดียวจะทำลายลำดับนั้น
-    // จึงแยกกลุ่มก่อน แล้วปุ่มสลับใหม่/เก่าสุดมีผลเฉพาะภายในแต่ละกลุ่ม
-    const priority = (status: string) => (status === WAITING_ADMIN ? 0 : 1);
-
-    return [...conversations].sort(
-      (a, b) =>
-        priority(a.status) - priority(b.status) ||
-        direction *
-          (new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime())
-    );
-  }, [conversations, isNewestFirst]);
-
-  const waitingCount = useMemo(
-    () => conversations.filter((conversation) => conversation.status === WAITING_ADMIN).length,
-    [conversations]
-  );
-
-  const channelCounts = useMemo(
-    () => ({
-      all: conversations.length,
-      line: conversations.filter((conversation) => (conversation.platform ?? "line") === "line").length,
-      messenger: conversations.filter((conversation) => conversation.platform === "messenger").length,
-    }),
-    [conversations]
-  );
-
-  const filteredConversations = useMemo(() => {
-    const byChannel =
-      channel === "all"
-        ? sortedConversations
-        : sortedConversations.filter(
-            (conversation) => (conversation.platform ?? "line") === channel
-          );
-    const byQuickFilter =
-      quickFilter === "unread"
-        ? byChannel.filter((conversation) => conversation.unreadCount > 0)
-        : quickFilter === "waiting"
-          ? byChannel.filter((conversation) => conversation.status === WAITING_ADMIN)
-          : byChannel;
-
-    const keyword = search.trim().toLowerCase();
-    if (!keyword) return byQuickFilter;
-
-    return byQuickFilter.filter((conversation) =>
-      [
-        conversation.lineMember?.displayName,
-        conversation.lineMember?.lineUserId,
-        conversation.lastMessage,
-      ]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(keyword))
-    );
-  }, [channel, quickFilter, search, sortedConversations]);
-
-  const visibleConversations = filteredConversations.slice(0, visibleCount);
-  // ยังมีห้องที่ซ่อนอยู่ในรายการที่โหลดแล้ว หรือยังมีหน้าถัดไปที่ server
-  const hasMoreConversations = visibleCount < filteredConversations.length || Boolean(hasNextPage);
-
-  // ห้องที่เลือก (เช่น เปิดจากแจ้งเตือน) ยังไม่อยู่ในหน้าที่โหลด: โหลดหน้าถัดไปจนเจอ
-  useEffect(() => {
-    if (!selectedId || !hasNextPage || isFetchingNextPage) return;
-    if (!conversations.some((conversation) => conversation.id === selectedId)) {
-      void fetchNextPage();
-    }
-  }, [selectedId, conversations, hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-  // a narrowed list should start from the top again
-  useEffect(() => {
-    setVisibleCount(INITIAL_VISIBLE_CONVERSATIONS);
-  }, [channel, quickFilter, search]);
-
-  // keep the open conversation reachable even when it sits past the cut-off
-  useEffect(() => {
-    if (!selectedId) return;
-
-    const index = filteredConversations.findIndex(
-      (conversation) => conversation.id === selectedId
-    );
-
-    if (index >= visibleCount) setVisibleCount(index + 1);
-  }, [filteredConversations, selectedId, visibleCount]);
+  // จำ id จากแจ้งเตือน (?conversationId=) ล่าสุดไว้ เพื่อสลับห้องทันทีเมื่อกดแจ้งเตือนใหม่
+  // แต่ไม่วนเปิดซ้ำหากห้องเดิมหายไปแล้ว (400/403/404)
+  const lastNotificationIdRef = useRef<string | null>(fromNotification);
 
   useEffect(() => {
-    if (selectedId) return;
-
-    const fromNotification = searchParams.get("conversationId");
-    if (fromNotification) {
-      setSelectedId(fromNotification);
+    if (!fromNotification) {
+      lastNotificationIdRef.current = null;
       return;
     }
+    if (fromNotification === lastNotificationIdRef.current) return;
+    lastNotificationIdRef.current = fromNotification;
+    setSelectedId(fromNotification);
+    setIsChatOpenOnMobile(true);
+  }, [fromNotification]);
 
-    if (sortedConversations[0]) {
-      setSelectedId(sortedConversations[0].id);
+  // ยังไม่มีห้องที่เลือก: เลือกห้องแรกของรายการจริง (ไม่ดึงจาก placeholder ของตัวกรองเก่า)
+  useEffect(() => {
+    if (selectedId || isPlaceholderData) return;
+    if (conversations[0]) {
+      setSelectedId(conversations[0].id);
     }
-  }, [selectedId, sortedConversations, searchParams]);
+  }, [selectedId, isPlaceholderData, conversations]);
 
-  const selectedConversation =
-    conversations.find((conversation) => conversation.id === selectedId) ??
-    sortedConversations[0];
+  const { conversation: selectedConversation, isMissing: isSelectedMissing } =
+    useSelectedConversation(selectedId, conversations);
+
+  // ห้องที่เปิดไม่มีแล้ว (เช่น id จากแจ้งเตือนผิด): กลับไปเลือกห้องแรกของรายการ
+  // error อื่น (เน็ตหลุดชั่วคราว) ไม่ปิดห้อง รอ poll รอบถัดไป
+  useEffect(() => {
+    if (isSelectedMissing) setSelectedId("");
+  }, [isSelectedMissing]);
 
   // Opening a conversation clears any unread notification tied to it.
   useEffect(() => {
@@ -795,6 +758,8 @@ export const LineChat = () => {
                   <input
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
+                    // backend รับคำค้นไม่เกิน 100 ตัวอักษร
+                    maxLength={100}
                     aria-label={t("line.searchPlaceholder")}
                     className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                     placeholder={t("line.searchPlaceholder")}
@@ -815,11 +780,15 @@ export const LineChat = () => {
                 </button>
               </div>
 
-              <QuickFilterTabs value={quickFilter} waitingCount={waitingCount} onChange={setQuickFilter} />
+              <QuickFilterTabs value={quickFilter} counts={tabCounts} onChange={setQuickFilter} />
             </>
           )}
 
-          <div className={`min-h-0 flex-1 overflow-y-auto pb-2 ${isInboxOpen ? "px-2" : "px-1.5 pt-2"}`}>
+          <div
+            className={`min-h-0 flex-1 overflow-y-auto pb-2 transition-opacity ${isInboxOpen ? "px-2" : "px-1.5 pt-2"} ${
+              isPlaceholderData ? "opacity-60" : ""
+            }`}
+          >
             {conversationsQuery.isLoading && (
               <div className="px-3 py-3 text-xs text-muted-foreground">{t("line.loading")}</div>
             )}
@@ -828,11 +797,11 @@ export const LineChat = () => {
               <div className="px-3 py-3 text-xs text-destructive">{t("line.error")}</div>
             )}
 
-            {!conversationsQuery.isLoading && filteredConversations.length === 0 && (
+            {!conversationsQuery.isLoading && !conversationsQuery.isError && conversations.length === 0 && (
               <div className="px-3 py-3 text-xs text-muted-foreground">{t("line.empty")}</div>
             )}
 
-            {visibleConversations.map((conversation) => {
+            {conversations.map((conversation) => {
               const isActive = conversation.id === selectedConversation?.id;
               const displayName = conversation.lineMember?.displayName ?? t("line.defaultUser");
               const preview = getMessagePreview(conversation.lastMessage, conversation.lastMessageType);
@@ -857,7 +826,7 @@ export const LineChat = () => {
 
               return (
                 <button
-                  key={conversation.id}
+                  key={`${conversation.platform ?? "line"}:${conversation.id}`}
                   type="button"
                   aria-current={isActive}
                   onClick={() => handleSelectConversation(conversation.id)}
@@ -917,27 +886,22 @@ export const LineChat = () => {
               );
             })}
 
-            {hasMoreConversations && (
+            {/* ระหว่างรอผลของตัวกรองใหม่ hasNextPage ยังเป็นของรายการเดิม จึงซ่อนปุ่มไว้ก่อน */}
+            {hasNextPage && !isPlaceholderData && (
               <button
                 type="button"
                 disabled={isFetchingNextPage}
-                onClick={() => {
-                  setVisibleCount((count) => count + LOAD_MORE_CONVERSATIONS);
-                  // ใกล้ท้ายรายการที่โหลดแล้ว ดึงหน้าถัดไปจาก server มารอ
-                  if (hasNextPage && visibleCount + LOAD_MORE_CONVERSATIONS >= filteredConversations.length) {
-                    void fetchNextPage();
-                  }
-                }}
-                className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-medium text-muted-foreground transition hover:bg-accent/60 hover:text-foreground"
+                onClick={() => void fetchNextPage()}
+                className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-medium text-muted-foreground transition hover:bg-accent/60 hover:text-foreground disabled:cursor-wait disabled:opacity-60"
               >
-                {isInboxOpen ? t("line.showMore") : ""}
+                {isInboxOpen ? t(isFetchingNextPage ? "line.loading" : "line.showMore") : ""}
                 <ChevronDown className="size-3.5" />
               </button>
             )}
 
-            {isInboxOpen && !hasMoreConversations && filteredConversations.length > 0 && (
+            {isInboxOpen && !hasNextPage && !isPlaceholderData && conversations.length > 0 && (
               <p className="pb-6 pt-4 text-center text-xs text-muted-foreground">
-                {t("line.conversationCount", { count: filteredConversations.length })}
+                {t("line.conversationCount", { count: conversations.length })}
               </p>
             )}
           </div>

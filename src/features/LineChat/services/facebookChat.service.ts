@@ -8,7 +8,6 @@ import type {
   LineConversation,
   ResumeBotResponse,
 } from "../types/lineChat.type";
-import type { ConversationPage } from "./lineChat.service";
 import { CHAT_IMAGE_TIMEOUT_MS, toChatImageForm } from "../utils/chatImage";
 import { fallbackAvatar } from "../utils/fallbackAvatar";
 
@@ -19,7 +18,7 @@ import { fallbackAvatar } from "../utils/fallbackAvatar";
  */
 const BASE = "/admin/channels/facebook/conversations";
 
-type ChannelRoom = {
+export type ChannelRoom = {
   id: string;
   status: string;
   lastMessage: string;
@@ -35,8 +34,6 @@ type ChannelRoom = {
   botMode?: BotMode;
   botMuteUntil?: string | null;
 };
-
-type ChannelRoomPage = { items: ChannelRoom[]; nextCursor?: string | null };
 
 type ChannelMessage = {
   id: string;
@@ -114,20 +111,6 @@ export const toFacebookMessage = (message: ChannelMessage): LineChatHistory => {
 };
 
 export const facebookChatApi = {
-  getConversations: async ({
-    limit = 30,
-    cursor,
-  }: { limit?: number; cursor?: string } = {}): Promise<ConversationPage> => {
-    const res = await api.get<ChannelRoomPage | ChannelRoom[]>(BASE, {
-      params: { limit, cursor },
-    });
-    const items = Array.isArray(res.data) ? res.data : res.data.items;
-    const nextCursor = Array.isArray(res.data)
-      ? null
-      : (res.data.nextCursor ?? null);
-    return { items: items.map(toFacebookConversation), nextCursor };
-  },
-
   getConversationMessages: async ({
     conversationId,
     before,
@@ -220,4 +203,5 @@ export const facebookChatApi = {
     );
     return res.data;
   },
+
 };
