@@ -27,10 +27,12 @@ jobs:
         with:
           context: .
           push: true
+          #build-args: |
+          #  VITE_API_URL=https://api.keela-agent.online/api
           build-args: |
-            VITE_API_URL=https://api.keela-agent.online/api
+            VITE_API_URL=https://api.keela-agent.com/api
           tags: |
-            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:keela
             ${{ env.IMAGE }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -42,7 +44,13 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
             set -e
-            cd /opt/containerd/app/kuilimhung
-            docker compose pull dashboard
-            docker compose up -d dashboard
+
+            # cd /opt/containerd/app/kuilimhung
+            cd /opt/containerd/app/keela
+
+            # docker compose pull dashboard
+            # docker compose up -d dashboard
+            docker compose pull keela-web
+            docker compose up -d keela-web
+
             docker image prune -f
