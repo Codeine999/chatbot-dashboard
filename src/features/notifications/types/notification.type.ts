@@ -4,7 +4,7 @@
  * The API no longer joins LineConversation into a notification — everything the
  * dashboard needs is snapshotted here at the moment the notification fires.
  * `conversationId` is what makes a notification clickable: it is the id passed
- * to /chat/line to open that customer's thread.
+ * to /inbox to open that customer's thread.
  *
  * Every field is optional because the API parses old rows leniently and sends
  * `metadata: null` for anything it cannot read.

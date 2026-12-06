@@ -46,7 +46,7 @@ export const NotificationBell = () => {
   const handleItemClick = (notification: AdminNotification) => {
     if (!notification.isRead) markAsRead.mutate(notification.id);
     const conversationId = notification.metadata?.conversationId;
-    if (conversationId) goTo(`/chat/line?conversationId=${conversationId}`);
+    if (conversationId) goTo(`/inbox?conversationId=${conversationId}`);
   };
 
   const tabs: { value: Tab; label: string; count?: number }[] = [
@@ -152,7 +152,7 @@ export const NotificationBell = () => {
         <div className="flex items-center justify-between border-t px-5 py-3.5">
           <button
             type="button"
-            onClick={() => goTo("/chat/line")}
+            onClick={() => goTo("/inbox")}
             className="cursor-pointer text-sm font-semibold text-normal hover:underline"
           >
             {t("notification.viewAll")}

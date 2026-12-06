@@ -30,7 +30,7 @@ const POLL_INTERVAL_MS = 2000;
 const MESSAGE_PAGE_SIZE = 20;
 
 /** ห้องต่อหน้าของรายการแชท: โหลดทีละหน้า ไม่โหลดทุกห้องทีเดียว */
-const CONVERSATION_PAGE_SIZE = 20;
+const CONVERSATION_PAGE_SIZE = 10;
 
 /**
  * prefix ของ cache ห้องทั้งหมด (รายการทุกตัวกรอง จำนวนห้อง และห้องเดี่ยว)

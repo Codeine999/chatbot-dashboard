@@ -47,7 +47,7 @@ export const navGroups: NavGroup[] = [
   {
     labelKey: "group.communication",
     items: [
-      { titleKey: "item.lineChat", url: "/chat/line", icon: MessageCircle },
+      { titleKey: "item.lineChat", url: "/inbox", icon: MessageCircle },
       { titleKey: "item.answer", url: "/ai-answer", icon: Search },
       { titleKey: "item.internalCustomerChat", url: "/ai/internal-customer-chat", icon: MessageCircle },
       { titleKey: "item.aiChatbot", url: "/ai-chat", icon: MessagesSquare, badge: "AI" },

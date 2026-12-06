@@ -882,13 +882,13 @@ export const LineChat = () => {
                     <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
-                          <span
+                          <h4
                             className={`truncate text-sm text-foreground/80 ${
                               conversation.unreadCount > 0 ? "font-semibold" : "font-medium"
                             }`}
                           >
                             {displayName}
-                          </span>
+                          </h4>
                           {rowTag && <ConversationRowTag tag={rowTag} />}
                         </div>
                         <span className="shrink-0 font-mono text-[11px] text-muted-foreground">

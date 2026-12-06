@@ -73,7 +73,7 @@ export function AdminToolChat() {
     location.pathname === "/" ||
     location.pathname.startsWith("/ai-chat") ||
     // ปุ่มลอยทับปุ่มส่งของหน้าแชท LINE
-    location.pathname.startsWith("/chat/line");
+    location.pathname.startsWith("/inbox");
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

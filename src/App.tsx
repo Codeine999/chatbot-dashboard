@@ -1,4 +1,4 @@
-import { Navigate, Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import Layout from "@/layout"
 import Home from "@/features/Home"
 import ProductList from "@/features/product/ProductList";
@@ -30,6 +30,12 @@ import RoleRoute from "@/features/auth/components/RoleRoute";
 
 import InternalCustomerChat from "./features/internalCustomerChat/InternalCustomerChat";
 
+/** ลิงก์เดิม /chat/line ไปหน้า /inbox โดยคง query (เช่น conversationId) ไว้ */
+function LegacyChatLineRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/inbox${search}`} replace />;
+}
+
 function App() {
 
   return (
@@ -46,7 +52,8 @@ function App() {
 
           <Route path="/users" element={<User />} />
 
-          <Route path="/chat/line" element={<LineChat />} />
+          <Route path="/inbox" element={<LineChat />} />
+          <Route path="/chat/line" element={<LegacyChatLineRedirect />} />
 
           <Route path="/ai-answer" element={<AiAnswer />} />
 
