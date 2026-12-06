@@ -2,7 +2,7 @@ name: deploy-dashboard
 
 on:
   push:
-    branches: [newUi]
+    branches: [keela]
   workflow_dispatch:
 
 env:
