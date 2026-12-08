@@ -482,9 +482,11 @@ const FILE_MAX_RETRIES = 15;
 const FILE_PENDING_MAX_AGE_MS = 2 * 60_000;
 
 /** ข้อความที่ backend ยังดาวน์โหลดรูป/ไฟล์อยู่ได้ และจำนวนครั้งที่จะถามซ้ำ (0 = ไม่ต้องรอ) */
-function mediaRetryLimit({ messageType, fileSize, createdAt }: LineChatHistory) {
+function mediaRetryLimit({ messageType, fileSize, createdAt, stickerId }: LineChatHistory) {
   const type = messageType.toUpperCase();
   if (type === "IMAGE") return IMAGE_MAX_RETRIES;
+  // สติกเกอร์ Facebook backend ดาวน์โหลดรูปเหมือนรูปลูกค้า ส่วนสติกเกอร์ LINE (มี stickerId) ไม่มีรูป ไม่ต้องรอ
+  if (type === "STICKER") return stickerId ? 0 : IMAGE_MAX_RETRIES;
   if (type !== "FILE" || (fileSize ?? 0) > CHAT_FILE_MAX_BYTES) return 0;
   return Date.now() - Date.parse(createdAt) < FILE_PENDING_MAX_AGE_MS ? FILE_MAX_RETRIES : 0;
 }

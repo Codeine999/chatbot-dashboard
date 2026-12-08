@@ -193,6 +193,29 @@ function MessageContent({
     return <FileMessage message={message} loading={imageLoading} onExpired={onImageError} />;
   }
 
+  if (type === "STICKER" && message.mediaUrl) {
+    // สติกเกอร์ Facebook: รูปจริงขนาดเล็ก ไม่ต้องกดขยาย (GIF เคลื่อนไหวได้เอง)
+    return (
+      <img
+        src={message.mediaUrl}
+        alt={t("line.message.stickerAlt")}
+        loading="lazy"
+        onError={onImageError}
+        className="size-28 object-contain"
+      />
+    );
+  }
+
+  if (type === "STICKER" && !message.stickerId) {
+    // สติกเกอร์ Facebook ที่ backend ยังดาวน์โหลดไม่เสร็จ หรือดาวน์โหลดไม่ได้
+    return (
+      <div className="flex items-center gap-2 text-sm">
+        <Smile className="h-4 w-4" />
+        {imageLoading ? t("line.message.stickerLoading") : t("line.message.stickerUnavailable")}
+      </div>
+    );
+  }
+
   if (type === "STICKER") {
     return (
       <div className="flex items-center gap-2 text-sm">
@@ -1027,11 +1050,19 @@ export const LineChat = () => {
                 const gap = index === 0 ? "" : sameSender ? "mt-1" : "mt-4";
 
                 if (isUser) {
+                  // รูปสติกเกอร์แสดงลอย ๆ ไม่มีกรอบ bubble เหมือนในแอปแชท
+                  const bareSticker = normalizeType(message.messageType) === "STICKER" && Boolean(message.mediaUrl);
                   return (
                     <div key={message.id} className={`flex items-end gap-2.5 ${gap}`}>
                       <Avatar name={selectedName} src={selectedConversation?.lineMember?.pictureUrl} size="xs" />
                       <div className="flex max-w-[70%] flex-col gap-1">
-                        <div className="rounded-[18px_18px_18px_6px] bg-muted px-3.5 py-2.5 text-sm leading-[1.55] text-foreground">
+                        <div
+                          className={
+                            bareSticker
+                              ? "text-sm text-foreground"
+                              : "rounded-[18px_18px_18px_6px] bg-muted px-3.5 py-2.5 text-sm leading-[1.55] text-foreground"
+                          }
+                        >
                           <MessageContent
                             message={message}
                             imageLoading={isImageLoading(message.id)}

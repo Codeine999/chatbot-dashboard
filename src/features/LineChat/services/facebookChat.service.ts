@@ -24,7 +24,7 @@ export type ChannelRoom = {
   id: string;
   status: string;
   lastMessage: string;
-  /** ประเภทของข้อความล่าสุดที่ backend เก็บ: TEXT, IMAGE, FILE, UNSUPPORTED (ไฟล์แนบที่ยังไม่รองรับ) */
+  /** ประเภทของข้อความล่าสุดที่ backend เก็บ: TEXT, IMAGE, FILE, STICKER, UNSUPPORTED (ไฟล์แนบที่ยังไม่รองรับ) */
   lastMessageType?: string;
   lastMessageAt: string;
   unreadCount: number;
@@ -43,7 +43,7 @@ type ChannelMessage = {
   sender: string;
   messageType: string;
   text: string | null;
-  /** เฉพาะ IMAGE / FILE: signed URL, null = backend ยังดาวน์โหลดไม่เสร็จหรือดาวน์โหลดไม่สำเร็จ */
+  /** เฉพาะ IMAGE / FILE / STICKER: signed URL, null = backend ยังดาวน์โหลดไม่เสร็จหรือดาวน์โหลดไม่สำเร็จ */
   mediaUrl?: string | null;
   fileName?: string | null;
   fileSize?: number | null;
@@ -65,9 +65,9 @@ export const toFacebookConversation = (room: ChannelRoom): LineConversation => {
       unsupported || room.lastMessage === ATTACHMENT_PREVIEW
         ? i18n.t("chat:line.message.unsupported")
         : room.lastMessage,
-    // IMAGE / FILE ได้ป้ายเหมือน LINE ส่วนไฟล์แนบอื่น UI ไม่มีป้ายชนิดไฟล์ จึงแสดงเป็นข้อความที่แปลแล้ว
+    // IMAGE / FILE / STICKER ได้ป้ายเหมือน LINE ส่วนไฟล์แนบอื่น UI ไม่มีป้ายชนิดไฟล์ จึงแสดงเป็นข้อความที่แปลแล้ว
     lastMessageType:
-      room.lastMessageType === "IMAGE" || room.lastMessageType === "FILE"
+      room.lastMessageType === "IMAGE" || room.lastMessageType === "FILE" || room.lastMessageType === "STICKER"
         ? room.lastMessageType
         : "TEXT",
     lastMessageAt: room.lastMessageAt,
@@ -92,6 +92,8 @@ type MessageBody = Pick<LineChatHistory, "messageType" | "text" | "mediaUrl" | "
 const toMessageBody = ({ messageType, text, mediaUrl, fileName, fileSize }: ChannelMessage): MessageBody => {
   if (messageType === "IMAGE") return { messageType: "IMAGE", text: null, mediaUrl };
   if (messageType === "FILE") return { messageType: "FILE", text: null, mediaUrl, fileName, fileSize };
+  // สติกเกอร์ (รวมปุ่มไลก์) backend เก็บรูปไว้เหมือนรูปลูกค้า ไม่มี stickerId แบบ LINE
+  if (messageType === "STICKER") return { messageType: "STICKER", text: null, mediaUrl };
   // ไฟล์แนบที่ระบบยังไม่รองรับ backend เก็บเป็น UNSUPPORTED ไม่มีข้อความ
   const readableText = messageType === "UNSUPPORTED" ? null : text;
   return { messageType: "TEXT", text: readableText || i18n.t("chat:line.message.unsupported") };
