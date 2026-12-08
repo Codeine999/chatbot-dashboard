@@ -504,7 +504,7 @@
             <p class="eyebrow">ข้อมูลทางกฎหมาย</p>
             <h1>นโยบายความเป็นส่วนตัว</h1>
             <p class="updated">
-              ปรับปรุงล่าสุด: 27 พฤศจิกายน 2569
+              ปรับปรุงล่าสุด: 8 ธันวาคม 2569
             </p>
           </header>
 
@@ -590,22 +590,27 @@
                 <h2 id="ai-and-sharing-title">4. การประมวลผลด้วย AI และการส่งต่อข้อมูล</h2>
                 <h3>การประมวลผลด้วย AI</h3>
                 <p>
-                  ระบบใช้ผู้ให้บริการ AI ภายนอกในการสร้างคำตอบ ข้อความแชตของคุณจึงถูกส่งไปยังผู้ให้บริการรายนี้เพื่อประมวลผล
+                  ข้อความแชตของคุณถูกจัดเก็บโดย keeLa ซึ่งเป็นผู้ประมวลผลข้อมูลที่เราว่าจ้าง
+                  ในการสร้างคำตอบ ระบบจะส่งข้อมูลไปยังผู้ให้บริการ AI ภายนอก แล้วส่งคำตอบที่ได้กลับมาให้คุณ
                 </p>
                 <ul>
-                  <li>ผู้ให้บริการ AI: Keela-agent</li>
-                  <li>ข้อมูลที่ส่งให้ผู้ให้บริการ AI นอกเหนือจากข้อความ: ชื่อ Facebook และรูปโปรไฟล์ของผู้ใช้</li>
-                  <li>ประเทศหรือภูมิภาคที่ประมวลผล: ประเทศไทย</li>
+                  <li>ผู้ให้บริการ AI: Anthropic, PBC (โมเดล Claude) ผ่าน API gateway ของ OpenRouter, Inc.</li>
+                  <li>ข้อมูลที่ส่งให้ผู้ให้บริการ AI: ข้อความล่าสุดในการสนทนา และรูปภาพที่คุณส่งในแชต ระบบจะตัดข้อมูลส่วนบุคคลบางประเภทออกจากข้อความก่อนส่ง เราไม่ส่งชื่อ Facebook หรือรูปโปรไฟล์ของคุณให้ผู้ให้บริการ AI</li>
+                  <li>ประเทศที่ประมวลผล: สหรัฐอเมริกา</li>
                 </ul>
-                <h3>การส่งต่อข้อมูลให้ผู้อื่น</h3>
+                <h3>การส่งต่อข้อมูล</h3>
+                <p>นอกจากผู้ให้บริการ AI ที่ระบุด้านบน เราส่งต่อข้อมูลให้เฉพาะ</p>
                 <ul>
                   <li>
                     Meta: ข้อความรับส่งผ่านแพลตฟอร์ม Messenger ของ Meta ซึ่งดูแลข้อมูลตาม
                     <a href="https://www.facebook.com/privacy/policy" rel="noopener">นโยบายความเป็นส่วนตัวของ Meta</a>
                   </li>
-                  <li>ผู้ให้บริการ AI ตามที่ระบุด้านบน</li>
-                  <li>บริษัทผู้ดูแลซอฟต์แวร์: ใช้ข้อมูลแทนเราเท่าที่จำเป็นต่อการพัฒนาและดูแลระบบ</li>
-                  <li>หน่วยงานของรัฐหรือศาล: เราส่งข้อมูลให้เฉพาะเมื่อกฎหมายกำหนดให้ต้องส่ง</li>
+                  <li>
+                    keeLa (ผู้ประมวลผลข้อมูล): แพลตฟอร์มแชตที่ดำเนินการโดย <mark class="todo">[ต้องเติม: ชื่อผู้ดำเนินการ keeLa]</mark>
+                    ซึ่งพัฒนาและดูแลระบบ และจัดเก็บข้อมูลแทนเรา โดยประมวลผลข้อมูลตามคำสั่งของเราเท่านั้น
+                  </li>
+                  <li>ผู้ให้บริการคลาวด์: บริษัท ReadyIDC Co., Ltd. ซึ่งให้บริการเซิร์ฟเวอร์ที่จัดเก็บข้อมูลในประเทศไทย</li>
+                  <li>หน่วยงานของรัฐหรือศาล: เฉพาะเมื่อกฎหมายกำหนดให้ต้องส่ง</li>
                 </ul>
               </section>
 
@@ -692,7 +697,7 @@
             <p class="eyebrow">Legal</p>
             <h1>Privacy Policy</h1>
             <p class="updated">
-              Last updated: 27 November 2026
+              Last updated: 8 December 2026
             </p>
           </header>
 
@@ -777,22 +782,27 @@
                 <h2 id="en-ai-and-sharing-title">4. AI processing and data sharing</h2>
                 <h3>AI processing</h3>
                 <p>
-                  The system uses an external AI service provider to generate replies, so your chat messages are sent to this provider for processing.
+                  Your chat messages are stored by keeLa, the data processor we engage.
+                  To generate replies, the system sends data to an external AI provider and returns the generated answer to you.
                 </p>
                 <ul>
-                  <li>AI service provider: Keela-agent</li>
-                  <li>Data sent to the AI provider besides messages: Facebook name and profile picture</li>
-                  <li>Country or region of processing: Thailand</li>
+                  <li>AI provider: Anthropic, PBC (Claude models), via the API gateway OpenRouter, Inc.</li>
+                  <li>Data sent to the AI provider: recent chat messages in the conversation and any images you send in the chat. The system removes certain personal data from message text before sending it. We do not send your Facebook name or profile picture to the AI provider.</li>
+                  <li>Processing location: United States</li>
                 </ul>
-                <h3>Sharing with others</h3>
+                <h3>Data sharing</h3>
+                <p>Apart from the AI providers listed above, we share data only with:</p>
                 <ul>
                   <li>
-                    Meta: messages are sent and received through Meta’s Messenger platform, which handles data under the
-                    <a href="https://www.facebook.com/privacy/policy" rel="noopener">Meta Privacy Policy</a>.
+                    Meta: messages are delivered through Meta’s Messenger platform, subject to
+                    <a href="https://www.facebook.com/privacy/policy" rel="noopener">Meta’s Privacy Policy</a>.
                   </li>
-                  <li>The AI service provider described above.</li>
-                  <li>Our software company: uses data on our behalf, only as needed to develop and maintain the system.</li>
-                  <li>Government authorities or courts: we share data with them only when the law requires us to.</li>
+                  <li>
+                    keeLa (data processor): a chat platform operated by <mark class="todo">[ต้องเติม: name of the keeLa operator]</mark>,
+                    which develops and operates the system and stores data on our behalf. It processes data only on our instructions.
+                  </li>
+                  <li>Cloud hosting provider: ReadyIDC Co., Ltd., which provides the servers that store the data in Thailand.</li>
+                  <li>Government authorities or courts: only when required by law.</li>
                 </ul>
               </section>
 
