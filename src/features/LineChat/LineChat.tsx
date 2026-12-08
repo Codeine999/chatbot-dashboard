@@ -201,7 +201,7 @@ function MessageContent({
         alt={t("line.message.stickerAlt")}
         loading="lazy"
         onError={onImageError}
-        className="size-28 object-contain"
+        className="size-20 object-contain"
       />
     );
   }
