@@ -135,7 +135,8 @@
     "preview": {
       "image": "📷 Image",
       "sticker": "[sticker]",
-      "postback": "[postback]"
+      "postback": "[postback]",
+      "file": "📎 File"
     },
     "message": {
       "imageAlt": "Image from customer",
@@ -145,7 +146,13 @@
       "imageLoading": "Loading image…",
       "imageEnlarge": "Click to enlarge image",
       "unsupported": "Attachment (not supported yet)",
-      "imageAltSent": "Image sent by an admin"
+      "imageAltSent": "Image sent by an admin",
+      "fileDefaultName": "PDF file",
+      "fileDownload": "Download {{name}}",
+      "fileLoading": "Loading file…",
+      "fileUnavailable": "Download unavailable",
+      "fileTooLarge": "Over 10 MB, cannot download",
+      "fileExpired": "Link expired. Getting a new one, click again"
     },
     "status": {
       "waiting_admin": "Waiting for admin",

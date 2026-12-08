@@ -134,7 +134,8 @@
     "preview": {
       "image": "📷 รูปภาพ",
       "sticker": "[สติกเกอร์]",
-      "postback": "[postback]"
+      "postback": "[postback]",
+      "file": "📎 ไฟล์"
     },
     "message": {
       "imageAlt": "รูปภาพจากลูกค้า",
@@ -144,7 +145,13 @@
       "imageLoading": "กำลังโหลดรูป…",
       "imageEnlarge": "กดเพื่อขยายรูป",
       "unsupported": "ไฟล์แนบ (ยังไม่รองรับ)",
-      "imageAltSent": "รูปภาพที่แอดมินส่ง"
+      "imageAltSent": "รูปภาพที่แอดมินส่ง",
+      "fileDefaultName": "ไฟล์ PDF",
+      "fileDownload": "ดาวน์โหลด {{name}}",
+      "fileLoading": "กำลังโหลดไฟล์…",
+      "fileUnavailable": "ดาวน์โหลดไม่ได้",
+      "fileTooLarge": "เกิน 10 MB ดาวน์โหลดไม่ได้",
+      "fileExpired": "ลิงก์หมดอายุ กำลังขอลิงก์ใหม่ กดอีกครั้ง"
     },
     "status": {
       "waiting_admin": "รอแอดมินตอบ",

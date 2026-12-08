@@ -5,10 +5,12 @@ export type LineChatMessageType =
   | "IMAGE"
   | "STICKER"
   | "POSTBACK"
+  | "FILE"
   | "text"
   | "image"
   | "sticker"
-  | "postback";
+  | "postback"
+  | "file";
 
 export type LineMember = {
   id: string;
@@ -65,6 +67,9 @@ export type LineChatHistory = {
   stickerId?: string | null;
   stickerResourceType?: string | null;
   mediaUrl?: string | null;
+  /** เฉพาะ FILE: ชื่อและขนาดไฟล์ (Messenger รู้ขนาดหลังดาวน์โหลดเสร็จ) */
+  fileName?: string | null;
+  fileSize?: number | null;
   postbackData?: string | null;
   sentStatus: string;
   createdAt: string;

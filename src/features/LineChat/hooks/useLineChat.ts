@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import i18n from "@/i18n";
 import { getApiErrorMessage } from "@/api/api";
 import { inboxApi } from "../services/inboxApi";
+import { CHAT_FILE_MAX_BYTES } from "../utils/chatFile";
 import { chatAttachmentErrorMessage, chatDeliveryStatusMessage } from "../utils/chatSendError";
 import {
   inboxConversationsApi,
@@ -30,7 +31,7 @@ const POLL_INTERVAL_MS = 2000;
 const MESSAGE_PAGE_SIZE = 20;
 
 /** ห้องต่อหน้าของรายการแชท: โหลดทีละหน้า ไม่โหลดทุกห้องทีเดียว */
-const CONVERSATION_PAGE_SIZE = 10;
+const CONVERSATION_PAGE_SIZE = 11;
 
 /**
  * prefix ของ cache ห้องทั้งหมด (รายการทุกตัวกรอง จำนวนห้อง และห้องเดี่ยว)
@@ -475,6 +476,18 @@ export function useMarkLineConversationRead(
 const IMAGE_RETRY_MS = 2000;
 const IMAGE_MAX_RETRIES = 5;
 const IMAGE_URL_REFRESH_MIN_MS = 30_000;
+/** ไฟล์ใหญ่กว่ารูป backend ให้เวลาดาวน์โหลด 30 วินาที */
+const FILE_MAX_RETRIES = 15;
+/** ไฟล์เก่าที่ยังไม่มีลิงก์ = ดาวน์โหลดไม่สำเร็จ ไม่ต้องถามซ้ำ */
+const FILE_PENDING_MAX_AGE_MS = 2 * 60_000;
+
+/** ข้อความที่ backend ยังดาวน์โหลดรูป/ไฟล์อยู่ได้ และจำนวนครั้งที่จะถามซ้ำ (0 = ไม่ต้องรอ) */
+function mediaRetryLimit({ messageType, fileSize, createdAt }: LineChatHistory) {
+  const type = messageType.toUpperCase();
+  if (type === "IMAGE") return IMAGE_MAX_RETRIES;
+  if (type !== "FILE" || (fileSize ?? 0) > CHAT_FILE_MAX_BYTES) return 0;
+  return Date.now() - Date.parse(createdAt) < FILE_PENDING_MAX_AGE_MS ? FILE_MAX_RETRIES : 0;
+}
 
 /**
  * รูปที่ลูกค้าส่ง (messageType IMAGE):
@@ -499,9 +512,8 @@ export function useImageMediaRefresh(
   const waitingIds = messages
     .filter(
       (message) =>
-        message.messageType.toUpperCase() === "IMAGE" &&
         !message.mediaUrl &&
-        (attemptsRef.current.get(message.id) ?? 0) < IMAGE_MAX_RETRIES
+        (attemptsRef.current.get(message.id) ?? 0) < mediaRetryLimit(message)
     )
     .map((message) => message.id);
   const waitingKey = waitingIds.join(",");

@@ -46,6 +46,7 @@ import {
 import type { InboxCountGroup, InboxQuickFilter } from "./services/inboxConversations.service";
 import { useFileDrop } from "./hooks/useFileDrop";
 import { ImageAttachment } from "./components/ImageAttachment";
+import { FileMessage } from "./components/FileMessage";
 import { CHAT_IMAGE_ACCEPT, validateChatImage } from "./utils/chatImage";
 import {
   useMarkConversationNotificationsAsRead,
@@ -70,6 +71,8 @@ const formatTime = (date?: string | null) => {
 
 /** เริ่มโหลดข้อความเก่าก่อนถึงบนสุดของรายการ เพื่อให้เลื่อนขึ้นไปแล้วไม่ต้องรอ */
 const MESSAGE_PREFETCH_OFFSET_PX = 80;
+/** เหลือระยะเท่านี้ก่อนท้ายรายการห้อง ให้โหลดหน้าถัดไป */
+const CONVERSATION_PREFETCH_OFFSET_PX = 80;
 
 const normalizeSender = (sender: LineChatSender) => sender.toUpperCase();
 const normalizeType = (type: LineChatMessageType) => type.toUpperCase();
@@ -79,6 +82,7 @@ function getMessagePreview(message: string, type: LineChatMessageType) {
   if (messageType === "IMAGE") return i18n.t("chat:line.preview.image");
   if (messageType === "STICKER") return i18n.t("chat:line.preview.sticker");
   if (messageType === "POSTBACK") return i18n.t("chat:line.preview.postback");
+  if (messageType === "FILE") return i18n.t("chat:line.preview.file");
   return message || "-";
 }
 
@@ -182,6 +186,11 @@ function MessageContent({
         {imageLoading ? t("line.message.imageLoading") : t("line.message.imageUnavailable")}
       </div>
     );
+  }
+
+  if (type === "FILE") {
+    // ลิงก์ไฟล์หมดอายุใช้ทางรีเฟรชเดียวกับรูป
+    return <FileMessage message={message} loading={imageLoading} onExpired={onImageError} />;
   }
 
   if (type === "STICKER") {
@@ -454,7 +463,17 @@ export const LineChat = () => {
     order: isNewestFirst ? "newest" : "oldest",
   });
   const conversations = conversationsQuery.data;
-  const { hasNextPage, isFetchingNextPage, fetchNextPage, isPlaceholderData } = conversationsQuery;
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, isPlaceholderData } =
+    conversationsQuery;
+
+  // โหลดหน้าถัดไปเมื่อผู้ใช้เลื่อนถึงท้ายรายการเอง เปิดหน้ามาจึงมีแค่หน้าแรก
+  // โหลดพลาดไม่ลองซ้ำเอง ให้กดปุ่มแทน
+  const loadMoreAtListEnd = (list: HTMLDivElement) => {
+    if (!hasNextPage || isPlaceholderData || isFetchingNextPage || isFetchNextPageError) return;
+    if (list.scrollHeight - list.scrollTop - list.clientHeight > CONVERSATION_PREFETCH_OFFSET_PX) return;
+    void fetchNextPage();
+  };
+
   const countsQuery = useConversationCounts();
   const counts = countsQuery.data;
 
@@ -816,6 +835,9 @@ export const LineChat = () => {
           )}
 
           <div
+            onScroll={(event) => loadMoreAtListEnd(event.currentTarget)}
+            // รายการสั้นกว่าจอจะไม่มี scroll ให้จับ จึงดูจากการหมุนเมาส์ลงด้วย
+            onWheel={(event) => event.deltaY > 0 && loadMoreAtListEnd(event.currentTarget)}
             className={`min-h-0 flex-1 overflow-y-auto pb-2 transition-opacity ${isInboxOpen ? "px-2" : "px-1.5 pt-2"} ${
               isPlaceholderData ? "opacity-60" : ""
             }`}
@@ -846,14 +868,10 @@ export const LineChat = () => {
               // แชทที่อ่านแล้วและไม่มีป้ายสถานะ: จางเฉพาะข้อความล่าสุด (ยกเว้นแถวที่เลือกอยู่)
               const fadeMessage =
                 !isActive && !hasReadNotification && conversation.unreadCount === 0 && rowTag === null;
-              const rowOpacity = !isActive && hasReadNotification ? "opacity-70" : "";
-              const rowBg = isActive
-                ? "bg-muted"
-                : hasUnreadNotification
-                  ? "bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/15"
-                  : hasReadNotification
-                    ? "hover:bg-accent/60"
-                    : "hover:bg-accent/60";
+              const isUnread = conversation.unreadCount > 0 || hasUnreadNotification;
+              // ห้องที่มีข้อความใหม่ต้องไม่จาง แม้เคยมีแจ้งเตือนที่อ่านแล้ว
+              const rowOpacity = !isActive && !isUnread && hasReadNotification ? "opacity-70" : "";
+              const rowBg = isActive || isUnread ? "bg-muted" : "hover:bg-accent/60";
 
               return (
                 <button
@@ -861,8 +879,8 @@ export const LineChat = () => {
                   type="button"
                   aria-current={isActive}
                   onClick={() => handleSelectConversation(conversation.id)}
-                  className={`relative flex w-full cursor-pointer items-start gap-3 rounded-xl p-3 text-left transition-colors ${rowBg} ${rowOpacity} ${
-                    isInboxOpen ? "" : "justify-center"
+                  className={`relative flex w-full cursor-pointer items-start gap-3 rounded-sm px-3 text-left transition-colors ${rowBg} ${rowOpacity} ${
+                    isInboxOpen ? "py-[15px]" : "justify-center py-3"
                   }`}
                 >
                   <div className="relative shrink-0">
