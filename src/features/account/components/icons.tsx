@@ -59,6 +59,11 @@ export const ThemeIcon = createIcon(
     <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
   </>
 );
+export const LanguageIcon = createIcon(
+  <>
+    <path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" />
+  </>
+);
 export const LogoutIcon = createIcon(<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l5-5-5-5M15 12H3" />);
 export const ChevronIcon = createIcon(<path d="M9 6l6 6-6 6" />);
 export const CloseIcon = createIcon(<path d="M6 6l12 12M18 6L6 18" />);

@@ -13,12 +13,15 @@ import { useTheme } from "@/components/context/themeProvider";
 import { AccountAvatar } from "@/features/account/components/AccountAvatar";
 import { AccountSettingsDialog } from "@/features/account/components/AccountSettingsDialog";
 import {
+  LanguageIcon,
   LogoutIcon,
   ProfileIcon,
   ShieldIcon,
   ThemeIcon,
   WorkspaceIcon,
 } from "@/features/account/components/icons";
+import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type Language } from "@/i18n/config";
+import { useLanguage } from "@/i18n/useLanguage";
 import { useAccountIdentity } from "@/features/account/hooks/useAccountIdentity";
 import type { AccountTab } from "@/features/account/type";
 import { useLogout } from "@/features/auth/hooks/useAuth";
@@ -31,11 +34,17 @@ const ITEM_CLASS =
 const ICON_CLASS = "text-acct-muted";
 const SEPARATOR_CLASS = "bg-acct-hover";
 const THEMES = ["light", "dark"] as const;
+/** กล่องไอคอนและปุ่มสลับ กว้างเท่ากันทุกแถว ให้จุดเริ่มและจุดสิ้นสุดตรงกัน */
+const ICON_BOX_CLASS = "flex size-4 shrink-0 items-center justify-center";
+const SEGMENT_CLASS = "ml-auto flex w-[116px] gap-0.5 rounded-[6px] bg-acct-hover p-0.5";
+const SEGMENT_ITEM_CLASS =
+  "flex-1 cursor-pointer rounded px-2 py-px text-center text-xs text-acct-muted outline-none focus-visible:ring-2 focus-visible:ring-blue-300/50 data-[state=checked]:bg-acct-segment data-[state=checked]:text-acct-fg data-[state=checked]:shadow-[0_1px_2px_rgba(0,0,0,0.08)]";
 
 export const UserMenu = () => {
   const { t } = useTranslation("account");
   const logout = useLogout();
   const { theme, setTheme } = useTheme();
+  const { language, setLanguage } = useLanguage();
   const { profile } = useAccountIdentity();
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -90,21 +99,54 @@ export const UserMenu = () => {
             <ShieldIcon className={ICON_CLASS} />
             {t("menu.security")}
           </DropdownMenuItem>
-          {/* ภาษาและธีมของระบบอยู่ในป็อปอัปเดิม */}
-          <DropdownMenuItem className={ITEM_CLASS} onSelect={() => setWorkspaceOpen(true)}>
+          {/* ปิดเมนูก่อนเปิดป็อปอัป ไม่งั้นเมนูค้างทับและกดในป็อปอัปไม่ได้ (เหมือนตั้งค่าบัญชี) */}
+          <DropdownMenuItem
+            className={ITEM_CLASS}
+            onSelect={() => {
+              setMenuOpen(false);
+              setWorkspaceOpen(true);
+            }}
+          >
             <WorkspaceIcon className={ICON_CLASS} />
             {t("menu.workspace")}
           </DropdownMenuItem>
           <DropdownMenuSeparator className={SEPARATOR_CLASS} />
 
           <div className="flex h-[34px] items-center gap-2.5 px-2 text-sm text-acct-fg">
-            <ThemeIcon className={ICON_CLASS} />
+            <span className={ICON_BOX_CLASS}>
+              <LanguageIcon className={ICON_CLASS} />
+            </span>
+            {t("menu.language")}
+            <DropdownMenuRadioGroup
+              value={language}
+              onValueChange={(value) => setLanguage(value as Language)}
+              aria-label={t("menu.language")}
+              className={SEGMENT_CLASS}
+            >
+              {SUPPORTED_LANGUAGES.map((code) => (
+                <DropdownMenuPrimitive.RadioItem
+                  key={code}
+                  value={code}
+                  // สลับภาษาแล้วเมนูไม่ปิด
+                  onSelect={(event) => event.preventDefault()}
+                  className={SEGMENT_ITEM_CLASS}
+                >
+                  {LANGUAGE_LABELS[code].short}
+                </DropdownMenuPrimitive.RadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </div>
+
+          <div className="flex h-[34px] items-center gap-2.5 px-2 text-sm text-acct-fg">
+            <span className={ICON_BOX_CLASS}>
+              <ThemeIcon className={ICON_CLASS} />
+            </span>
             {t("menu.theme")}
             <DropdownMenuRadioGroup
               value={themeValue}
               onValueChange={(value) => setTheme(value as (typeof THEMES)[number])}
               aria-label={t("menu.theme")}
-              className="ml-auto flex gap-0.5 rounded-[6px] bg-acct-hover p-0.5"
+              className={SEGMENT_CLASS}
             >
               {THEMES.map((value) => (
                 <DropdownMenuPrimitive.RadioItem
@@ -112,7 +154,7 @@ export const UserMenu = () => {
                   value={value}
                   // สลับธีมแล้วเมนูไม่ปิด
                   onSelect={(event) => event.preventDefault()}
-                  className="cursor-pointer rounded px-2 py-px text-xs text-acct-muted outline-none focus-visible:ring-2 focus-visible:ring-blue-300/50 data-[state=checked]:bg-acct-segment data-[state=checked]:text-acct-fg data-[state=checked]:shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+                  className={SEGMENT_ITEM_CLASS}
                 >
                   {t(`menu.${value}`)}
                 </DropdownMenuPrimitive.RadioItem>
