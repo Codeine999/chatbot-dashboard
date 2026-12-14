@@ -504,7 +504,7 @@
             <p class="eyebrow">ข้อมูลทางกฎหมาย</p>
             <h1>นโยบายความเป็นส่วนตัว</h1>
             <p class="updated">
-              ปรับปรุงล่าสุด: 8 ธันวาคม 2569
+              ปรับปรุงล่าสุด: 14 ธันวาคม 2569
             </p>
           </header>
 
@@ -579,14 +579,13 @@
                 <ul>
                   <li>เพื่อตอบข้อความของคุณ ทั้งการตอบอัตโนมัติและการตอบโดยแอดมิน</li>
                   <li>เพื่อให้แอดมินที่ได้รับสิทธิ์เห็นว่ากำลังคุยกับใคร โดยแสดงชื่อและรูปโปรไฟล์ของคุณในหน้าจัดการแชต</li>
-                  <li>เพื่อติดตามเรื่องที่คุณติดต่อหรือร้องเรียน วิเคราะห์ข้อมูล และปรับปรุงคุณภาพของการให้บริการ รวมถึงทำการตลาดและจัดทำแคมเปญ</li>
+                  <li>เพื่อติดตามเรื่องที่คุณติดต่อหรือร้องเรียน วิเคราะห์ข้อมูล และปรับปรุงคุณภาพของการให้บริการ</li>
                 </ul>
                 <p>เราใช้ข้อมูลของคุณโดยอาศัยเหตุตามกฎหมายดังนี้</p>
                 <ul>
                   <li><strong>ตอบคำขอของคุณ:</strong> เพื่อดำเนินการตามคำขอก่อนเข้าทำสัญญา หรือเพื่อปฏิบัติตามสัญญา</li>
                   <li><strong>ประโยชน์โดยชอบด้วยกฎหมาย:</strong> เพื่อตอบคำถาม ติดตามเรื่อง วิเคราะห์ข้อมูล และปรับปรุงบริการ</li>
                   <li><strong>หน้าที่ตามกฎหมาย:</strong> เพื่อปฏิบัติตามกฎหมายที่เกี่ยวข้อง</li>
-                  <li><strong>ความยินยอม:</strong> สำหรับการตลาดและแคมเปญ ซึ่งคุณถอนความยินยอมได้ทุกเมื่อ</li>
                 </ul>
               </section>
 
@@ -595,10 +594,11 @@
                 <h3>การประมวลผลด้วย AI</h3>
                 <p>
                   ข้อความแชตของคุณถูกจัดเก็บโดย keeLa ซึ่งเป็นผู้ประมวลผลข้อมูลที่เราว่าจ้าง
-                  ในการสร้างคำตอบ ระบบจะส่งข้อมูลไปยังผู้ให้บริการ AI ภายนอก แล้วส่งคำตอบที่ได้กลับมาให้คุณ
+                  ในการค้นหาข้อมูลและสร้างคำตอบ ระบบจะส่งข้อมูลไปยังผู้ให้บริการ AI ภายนอก แล้วส่งคำตอบที่ได้กลับมาให้คุณ
                 </p>
                 <ul>
-                  <li>ผู้ให้บริการ AI: Anthropic, PBC (โมเดล Claude) ผ่าน API gateway ของ OpenRouter, Inc.</li>
+                  <li>ผู้ให้บริการ AI สำหรับสร้างคำตอบ: Anthropic, PBC (โมเดล Claude) ผ่าน API gateway ของ OpenRouter, Inc.</li>
+                  <li>ผู้ให้บริการ AI สำหรับค้นหาข้อมูล: Google LLC (โมเดล Gemini) ผ่าน API gateway ของ OpenRouter, Inc. ใช้แปลงข้อความเป็นข้อมูลเชิงตัวเลข (embedding) เพื่อค้นหาข้อมูลที่เกี่ยวข้องกับคำถามของคุณ</li>
                   <li>ข้อมูลที่ส่งให้ผู้ให้บริการ AI: ข้อความล่าสุดในการสนทนา และรูปภาพที่คุณส่งในแชต ระบบจะตัดข้อมูลส่วนบุคคลบางประเภทออกจากข้อความก่อนส่ง เราไม่ส่งชื่อ Facebook หรือรูปโปรไฟล์ของคุณให้ผู้ให้บริการ AI</li>
                   <li>ประเทศที่ประมวลผล: สหรัฐอเมริกา</li>
                 </ul>
@@ -613,8 +613,8 @@
                     keeLa (ผู้ประมวลผลข้อมูล): แพลตฟอร์มแชตที่ดำเนินการโดย <mark class="todo">[ต้องเติม: ชื่อผู้ดำเนินการ keeLa]</mark>
                     ซึ่งพัฒนาและดูแลระบบ และจัดเก็บข้อมูลแทนเรา โดยประมวลผลข้อมูลตามคำสั่งของเราเท่านั้น
                   </li>
-                  <li>ผู้ให้บริการคลาวด์: บริษัท ReadyIDC Co., Ltd. ซึ่งให้บริการเซิร์ฟเวอร์ที่จัดเก็บข้อมูลในประเทศไทย</li>
-                  <li>ผู้ให้บริการจัดเก็บไฟล์: Cloudflare, Inc. (Cloudflare R2) ซึ่งเก็บรูปภาพและไฟล์ PDF ที่คุณส่งในแชต</li>
+                  <li>ผู้ให้บริการคลาวด์: ReadyIDC Co., Ltd. ซึ่งให้บริการเซิร์ฟเวอร์ที่จัดเก็บข้อมูลในประเทศไทย</li>
+                  <li>ผู้ให้บริการจัดเก็บไฟล์: Cloudflare, Inc. (Cloudflare R2) ซึ่งเก็บรูปภาพและไฟล์ PDF ที่คุณส่งในแชต โดยอาจจัดเก็บไว้นอกประเทศไทย</li>
                   <li>หน่วยงานของรัฐหรือศาล: เฉพาะเมื่อกฎหมายกำหนดให้ต้องส่ง</li>
                 </ul>
               </section>
@@ -625,6 +625,8 @@
                 <ul>
                   <li><strong>ข้อความแชต:</strong> ไม่เกิน 1 ปีนับจากวันที่มีข้อความล่าสุดในการสนทนา</li>
                   <li><strong>PSID ชื่อ และรูปโปรไฟล์:</strong> ไม่เกิน 1 ปีนับจากวันที่คุณติดต่อเราครั้งล่าสุด</li>
+                  <li><strong>รูปภาพและไฟล์ PDF:</strong> ไม่เกิน 1 ปีนับจากวันที่มีข้อความล่าสุดในการสนทนา</li>
+                  <li><strong>บันทึกการทำงานของบอท:</strong> ไม่เกิน 90 วันนับจากวันที่บันทึก</li>
                 </ul>
                 <p>
                   เมื่อครบกำหนด เราจะลบข้อมูล หรือทำให้ไม่สามารถระบุตัวบุคคลได้<br />
@@ -665,7 +667,7 @@
                   <li>ระบุชื่อบัญชี Facebook ที่ใช้คุยกับเพจ และวันที่โดยประมาณที่คุยกับเพจ เพื่อให้เราค้นหาบทสนทนาของคุณได้</li>
                   <li>เราอาจขอข้อมูลเพิ่มเติมเพื่อยืนยันว่าคุณเป็นเจ้าของบัญชีนั้น</li>
                   <li>
-                    เราจะลบ PSID ชื่อ รูปโปรไฟล์ และข้อความแชตของคุณออกจากระบบ เว้นแต่ข้อมูลที่จำเป็นต้องเก็บไว้ตามหัวข้อที่ 5 และจะแจ้งผลให้คุณทราบภายใน 30 วันนับจากวันที่ได้รับคำขอ
+                    เราจะลบ PSID ชื่อ รูปโปรไฟล์ ข้อความแชต รูปภาพและไฟล์ที่คุณส่ง และบันทึกการทำงานของบอทที่เกี่ยวข้องออกจากระบบ เว้นแต่ข้อมูลที่จำเป็นต้องเก็บไว้ตามหัวข้อที่ 5 และจะแจ้งผลให้คุณทราบภายใน 30 วันนับจากวันที่ได้รับคำขอ
                   </li>
                 </ol>
                 <p class="note">
@@ -702,7 +704,7 @@
             <p class="eyebrow">Legal</p>
             <h1>Privacy Policy</h1>
             <p class="updated">
-              Last updated: 8 December 2026
+              Last updated: 14 December 2026
             </p>
           </header>
 
@@ -732,9 +734,8 @@
               <section id="en-introduction" aria-labelledby="en-introduction-title">
                 <h2 id="en-introduction-title">1. Introduction and data controller</h2>
                 <p>
-                  This policy explains how we collect, use and share your personal data when you send a message to the
-                  บขส. Page on Facebook Messenger.
-                  We use a chat platform where both AI and our admins reply to these messages.
+                  This policy explains how we collect, use and share your personal data when you send a message to our Facebook Page
+                  "บขส." (The Transport Co., Ltd.) on Facebook Messenger. We use a chat platform where both AI and our admins reply to these messages.
                 </p>
                 <p>
                   The data controller is The Transport Co., Ltd.,
@@ -775,15 +776,14 @@
                 <h2 id="en-purposes-title">3. How we use your data</h2>
                 <ul>
                   <li>To reply to your messages, both automatically and by our admins.</li>
-                  <li>To let authorized admins see who they are talking to, by showing your name and profile picture in the chat management screen.</li>
-                  <li>To follow up on your enquiries or complaints, to analyze data and improve the quality of our service, and to carry out marketing and campaigns.</li>
+                  <li>To let authorized admins see who they are talking to, by showing your name and profile picture in the chat management console.</li>
+                  <li>To follow up on your enquiries or complaints, and to analyze data and improve the quality of our service.</li>
                 </ul>
                 <p>We use your data on the following legal grounds:</p>
                 <ul>
                   <li><strong>Your requests:</strong> To take steps at your request before entering into a contract, or to perform a contract.</li>
                   <li><strong>Legitimate interests:</strong> To answer enquiries, follow up, analyze data and improve our service.</li>
                   <li><strong>Legal obligations:</strong> To comply with applicable law.</li>
-                  <li><strong>Consent:</strong> For marketing and campaigns. You can withdraw your consent at any time.</li>
                 </ul>
               </section>
 
@@ -792,11 +792,12 @@
                 <h3>AI processing</h3>
                 <p>
                   Your chat messages are stored by keeLa, the data processor we engage.
-                  To generate replies, the system sends data to an external AI provider and returns the generated answer to you.
+                  To find information and generate replies, the system sends data to external AI providers and returns the generated answer to you.
                 </p>
                 <ul>
-                  <li>AI provider: Anthropic, PBC (Claude models), via the API gateway OpenRouter, Inc.</li>
-                  <li>Data sent to the AI provider: recent chat messages in the conversation and any images you send in the chat. The system removes certain personal data from message text before sending it. We do not send your Facebook name or profile picture to the AI provider.</li>
+                  <li>AI provider for generating replies: Anthropic, PBC (Claude models), via OpenRouter, Inc.'s API gateway.</li>
+                  <li>AI provider for search: Google LLC (Gemini models), via OpenRouter, Inc.'s API gateway, which converts text into numerical data (embeddings) so we can find information relevant to your question.</li>
+                  <li>Data sent to the AI providers: recent chat messages in the conversation and any images you send in the chat. The system removes certain personal data from message text before sending it. We do not send your Facebook name or profile picture to any AI provider.</li>
                   <li>Processing location: United States</li>
                 </ul>
                 <h3>Data sharing</h3>
@@ -811,7 +812,7 @@
                     which develops and operates the system and stores data on our behalf. It processes data only on our instructions.
                   </li>
                   <li>Cloud hosting provider: ReadyIDC Co., Ltd., which provides the servers that store the data in Thailand.</li>
-                  <li>File storage provider: Cloudflare, Inc. (Cloudflare R2), which stores the images and PDF files you send in the chat.</li>
+                  <li>File storage provider: Cloudflare, Inc. (Cloudflare R2), which stores the images and PDF files you send in the chat. These files may be stored outside Thailand.</li>
                   <li>Government authorities or courts: only when required by law.</li>
                 </ul>
               </section>
@@ -822,6 +823,8 @@
                 <ul>
                   <li><strong>Chat messages:</strong> No longer than 1 year from the date of the last message in the conversation.</li>
                   <li><strong>PSID, name and profile picture:</strong> No longer than 1 year from the date you last contacted us.</li>
+                  <li><strong>Images and PDF files:</strong> No longer than 1 year from the date of the last message in the conversation.</li>
+                  <li><strong>Bot processing logs:</strong> No longer than 90 days from the date they are recorded.</li>
                 </ul>
                 <p>
                   When the period ends, we delete the data or anonymize it so that you can no longer be identified.<br />
@@ -862,7 +865,7 @@
                   <li>Include the name of the Facebook account you used to chat with the Page and the approximate date of the chat, so we can find your conversation.</li>
                   <li>We may ask for more information to confirm that you own that account.</li>
                   <li>
-                    We will delete your PSID, name, profile picture and chat messages from our system, except data we need to keep as described in section 5, and will let you know the result within 30 days of receiving your request.
+                    We will delete your PSID, name, profile picture, chat messages, the images and files you sent, and the related bot processing logs from our system, except data we need to keep as described in section 5, and will let you know the result within 30 days of receiving your request.
                   </li>
                 </ol>
                 <p class="note">
@@ -884,7 +887,7 @@
                   <li>Data controller: The Transport Co., Ltd.</li>
                   <li>Email: mkt.tcl99@gmail.com</li>
                   <li>Address: 999 Kamphaeng Phet 2 Road, Chatuchak, Bangkok 10900, Thailand</li>
-                  <li>Phone: 029362841-48</li>
+                  <li>Phone: +66 2 936 2841-48</li>
                 </ul>
               </section>
             </div>
