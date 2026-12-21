@@ -108,7 +108,7 @@ const Login = () => {
   return (
     <div className="flex min-h-svh flex-row-reverse bg-background text-foreground">
       {/* ============ FORM SIDE ============ */}
-      <div className="flex min-w-0 flex-[7_1_0%] flex-col px-6 py-7 sm:px-10">
+      <div className="flex min-w-0 flex-[65_1_0%] flex-col px-6 py-7 sm:px-10">
         <BrandMark />
 
         <main className="flex flex-1 items-center justify-center py-10">

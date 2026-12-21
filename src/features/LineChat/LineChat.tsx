@@ -861,7 +861,7 @@ export const LineChat = () => {
             onScroll={(event) => loadMoreAtListEnd(event.currentTarget)}
             // รายการสั้นกว่าจอจะไม่มี scroll ให้จับ จึงดูจากการหมุนเมาส์ลงด้วย
             onWheel={(event) => event.deltaY > 0 && loadMoreAtListEnd(event.currentTarget)}
-            className={`min-h-0 flex-1 overflow-y-auto pb-2 transition-opacity ${isInboxOpen ? "px-2" : "px-1.5 pt-2"} ${
+            className={`min-h-0 flex-1 overflow-y-auto pb-2 transition-opacity ${isInboxOpen ? "pl-0 pr-2" : "px-1.5 pt-2"} ${
               isPlaceholderData ? "opacity-60" : ""
             }`}
           >
@@ -1042,7 +1042,8 @@ export const LineChat = () => {
                 const isUser = sender === "USER";
                 const isAdmin = sender === "ADMIN";
                 const isAi = sender === "AI";
-                const senderLabel = message.sentByAdminId || "AI";
+                // แอดมินที่ถูกลบหรือข้อความแอดมินที่ import มาไม่มีชื่อ แสดงว่า "แอดมิน" แทน ไม่ให้กลายเป็น AI
+                const senderLabel = message.sentByAdminName || (isAdmin ? t("line.adminLabel") : "AI");
                 // ข้อความต่อกันจากคนเดิมชิดกัน 4px เปลี่ยนคนห่าง 16px
                 const prev = messages[index - 1];
                 const sameSender =

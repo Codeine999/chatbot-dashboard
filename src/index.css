@@ -365,3 +365,42 @@ html, body {
   color: var(--normal);
 }
 
+/* สลับธีมแบบวงกลมขยาย (themeProvider): ปิด cross-fade เดิมและ transition สี ไม่ให้ภาพในวงกลมจาง */
+html.theme-reveal *,
+html.theme-reveal *::before,
+html.theme-reveal *::after {
+  transition: none !important;
+}
+
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ตำแหน่งและรัศมี (--reveal-*) ตั้งโดย themeProvider ความเร็วแก้ที่ 0.7s */
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
+  }
+  to {
+    clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+  }
+}
+
+html.theme-reveal:not(.theme-shrink)::view-transition-new(root) {
+  animation: theme-reveal 0.7s ease-in-out both;
+}
+
+/* ตอนหดกลับ ภาพมืดเดิมต้องอยู่บนภาพสว่าง */
+html.theme-shrink::view-transition-old(root) {
+  z-index: 1;
+  animation: theme-reveal 0.7s ease-in-out reverse both;
+}
+
+/* สลับภาษา (useLanguage): ข้อความจางเปลี่ยนแบบนุ่ม */
+html.lang-fade::view-transition-old(root),
+html.lang-fade::view-transition-new(root) {
+  animation-duration: 0.4s;
+  animation-timing-function: ease-in-out;
+}

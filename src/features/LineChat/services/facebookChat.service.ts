@@ -48,7 +48,8 @@ type ChannelMessage = {
   fileName?: string | null;
   fileSize?: number | null;
   sentStatus: string;
-  metadata?: { adminName?: unknown } | null;
+  sentByAdminId?: string | null;
+  sentByAdminName?: string | null;
   createdAt: string;
 };
 
@@ -101,19 +102,13 @@ const toMessageBody = ({ messageType, text, mediaUrl, fileName, fileSize }: Chan
 
 export const toFacebookMessage = (message: ChannelMessage): LineChatHistory => {
   const sender = message.sender.toUpperCase() as LineChatSender;
-  const adminName = message.metadata?.adminName;
   return {
     id: message.id,
     conversationId: message.conversationId,
     lineMemberId: "",
     sender,
-    // backend ยังไม่เก็บว่าแอดมินคนไหนตอบ ไม่ใส่ชื่อ UI จะเขียนว่า AI ผิดคน
-    sentByAdminId:
-      sender === "ADMIN"
-        ? typeof adminName === "string" && adminName
-          ? adminName
-          : i18n.t("chat:line.adminLabel")
-        : null,
+    sentByAdminId: message.sentByAdminId ?? null,
+    sentByAdminName: message.sentByAdminName ?? null,
     ...toMessageBody(message),
     sentStatus: message.sentStatus,
     createdAt: message.createdAt,

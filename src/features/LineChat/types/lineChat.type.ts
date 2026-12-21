@@ -57,8 +57,10 @@ export type LineChatHistory = {
   conversationId: string;
   lineMemberId: string;
   sender: LineChatSender;
-  /** backend แปลงเป็น username ของแอดมินที่ตอบแล้ว null = ไม่ใช่แอดมินตอบ (แสดงเป็น AI) */
+  /** id ของแอดมินที่ส่งข้อความนี้ null = ไม่ใช่แอดมินตอบ หรือแอดมินถูกลบไปแล้ว */
   sentByAdminId?: string | null;
+  /** ชื่อแอดมินที่ส่ง (ชื่อ นามสกุล หรือ username ถ้าไม่มีชื่อ) จาก backend */
+  sentByAdminName?: string | null;
   messageType: LineChatMessageType;
   text?: string | null;
   lineMessageId?: string | null;
