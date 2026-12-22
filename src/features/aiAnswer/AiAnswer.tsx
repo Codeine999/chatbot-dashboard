@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { BookOpen, ChevronLeft, ChevronRight, Plus, Search, Upload } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronLeft, ChevronRight, Plus, Search, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageContainer } from "@/components/common/PageContainer";
@@ -26,6 +27,7 @@ import {
 import { useMicroKnowledgeStats } from "./hooks/useMicroKnowledge";
 import type { KnowledgeDraft, KnowledgeItem } from "./type/knowledge.type";
 import type { MicroKnowledgeItem } from "./type/microKnowledge.type";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTranslation } from "react-i18next";
 
 // เก็บเป็น key ของแท็บ ไม่ใช่ข้อความ เพราะ state `tab` เอาไปเทียบกันด้วย
@@ -39,8 +41,15 @@ const PRIORITY_RANGES: Record<string, [number, number]> = {
   low: [0, 69],
 };
 
+const PANEL_WIDTH = 420;
+const PANEL_GAP = 32;
+const PANEL_EASE = [0.16, 1, 0.3, 1] as const;
+const PANEL_OPEN_TRANSITION = { duration: 0.48, ease: PANEL_EASE };
+const PANEL_CLOSE_TRANSITION = { duration: 0.36, ease: PANEL_EASE };
+
 export const AiAnswer = () => {
   const { t } = useTranslation("knowledge");
+  const isDesktop = useMediaQuery("(min-width: 80rem)");
   const { data, isLoading, isError, refetch } = useKnowledgeList();
   const {
     data: categoryList,
@@ -209,8 +218,12 @@ export const AiAnswer = () => {
         }
 
         return (
-          <div className="mt-8 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-0">
-            <div className="flex min-w-0 flex-col xl:pr-8">
+          <div className="mt-8 flex flex-col items-start xl:flex-row">
+            <motion.div
+              className="flex w-full min-w-0 flex-1 flex-col"
+              animate={{ paddingRight: isDesktop && panelOpen ? PANEL_GAP : 0 }}
+              transition={panelOpen ? PANEL_OPEN_TRANSITION : PANEL_CLOSE_TRANSITION}
+            >
               <KnowledgeStatsCards stats={stats} />
               <div className="mt-9">{tabsBar}</div>
 
@@ -283,7 +296,7 @@ export const AiAnswer = () => {
                 <div className="mt-3">
                   <KnowledgeTable
                     items={pageItems}
-                    compact={panelOpen}
+                    compact={false}
                     selectedIds={selectedIds}
                     activeId={panelOpen ? editing?.id : undefined}
                     isLoading={isLoading}
@@ -359,36 +372,41 @@ export const AiAnswer = () => {
                   </div>
                 </div>
               </Card>
-            </div>
+            </motion.div>
 
-            <div
-              className={`relative min-h-0 xl:min-h-[calc(100svh-15rem)] xl:self-stretch xl:border-l ${
-                panelOpen ? "h-[calc(100svh-2rem)] xl:h-auto" : "hidden xl:block"
-              }`}
-            >
-              {panelOpen ? (
-                <KnowledgeEditPanel
-                  item={editing}
-                  categories={categoryOptions}
-                  isSaving={saveKnowledge.isPending}
-                  onClose={() => setPanelOpen(false)}
-                  onPublish={handlePublish}
-                />
-              ) : (
-                <Card
-                  variant="flat"
-                  className="absolute inset-0 flex items-center justify-center p-10 text-center"
+            <AnimatePresence initial={false}>
+              {panelOpen && (
+                <motion.div
+                  key="knowledge-editor-panel"
+                  initial={
+                    isDesktop
+                      ? { width: 0, opacity: 0 }
+                      : { opacity: 0, y: 12 }
+                  }
+                  animate={
+                    isDesktop
+                      ? { width: PANEL_WIDTH, opacity: 1, transition: PANEL_OPEN_TRANSITION }
+                      : { opacity: 1, y: 0, transition: PANEL_OPEN_TRANSITION }
+                  }
+                  exit={
+                    isDesktop
+                      ? { width: 0, opacity: 0, transition: PANEL_CLOSE_TRANSITION }
+                      : { opacity: 0, y: 12, transition: PANEL_CLOSE_TRANSITION }
+                  }
+                  className="mt-6 w-full shrink-0 overflow-hidden xl:mt-0 xl:self-stretch xl:border-l"
                 >
-                  <div>
-                    <BookOpen className="mx-auto h-8 w-8 text-muted-foreground" strokeWidth={1.5} />
-                    <p className="mt-3 text-sm font-medium text-foreground">
-                      {t("emptyPanel.title")}
-                    </p>
-                    <p className="mt-1 text-[13px] text-muted-foreground">{t("emptyPanel.hint")}</p>
+                  <div className="relative h-[calc(100svh-2rem)] min-h-0 w-full xl:h-full xl:w-[420px] xl:min-h-[calc(100svh-15rem)]">
+                    <KnowledgeEditPanel
+                      item={editing}
+                      categories={categoryOptions}
+                      isSaving={saveKnowledge.isPending}
+                      onClose={() => setPanelOpen(false)}
+                      onPublish={handlePublish}
+                    />
                   </div>
-                </Card>
+                </motion.div>
               )}
-            </div>
+            </AnimatePresence>
           </div>
         );
       })()}

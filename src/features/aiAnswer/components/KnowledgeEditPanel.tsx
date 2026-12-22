@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronUp, CircleAlert, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,15 +64,47 @@ const KnowledgeEditPanel = ({
   const [draft, setDraft] = useState<KnowledgeDraft>(emptyDraft);
   const [question, setQuestion] = useState("");
   const [showPreview, setShowPreview] = useState(true);
+  const [textFading, setTextFading] = useState(false);
+  const prevItemIdRef = useRef<string | undefined>(item?.id);
+  const isFirstLoadRef = useRef(true);
   const retrieval = useRetrievalTest();
 
-  // โหลดค่าใหม่ทุกครั้งที่สลับ entry ที่เลือก
+  // โหลดค่าใหม่ทุกครั้งที่สลับ entry โดยเฟดเฉพาะข้อความข้างใน (กรอบ/ช่อง input ไม่กระพริบ)
   useEffect(() => {
-    setDraft(item ? toDraft(item) : emptyDraft);
-    setQuestion("");
-    retrieval.reset();
+    const nextDraft = item ? toDraft(item) : emptyDraft;
+    if (isFirstLoadRef.current) {
+      isFirstLoadRef.current = false;
+      prevItemIdRef.current = item?.id;
+      setDraft(nextDraft);
+      setQuestion("");
+      retrieval.reset();
+      return;
+    }
+
+    if (prevItemIdRef.current === item?.id) {
+      setDraft(nextDraft);
+      return;
+    }
+
+    prevItemIdRef.current = item?.id;
+    setTextFading(true);
+    const timer = window.setTimeout(() => {
+      setDraft(nextDraft);
+      setQuestion("");
+      retrieval.reset();
+      setTextFading(false);
+    }, 200);
+
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id]);
+
+  const fadeTextClass = `transition-[color,opacity] ${
+    textFading ? "duration-[180ms] ease-out opacity-0" : "duration-300 ease-out opacity-100"
+  }`;
+  const fadeInputTextClass = textFading
+    ? "!text-transparent placeholder:!text-transparent transition-colors duration-[180ms] ease-out"
+    : "transition-colors duration-300 ease-out";
 
   const set = <K extends keyof KnowledgeDraft>(key: K, value: KnowledgeDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -96,7 +128,7 @@ const KnowledgeEditPanel = ({
             {item ? t("panel.editTitle") : t("panel.newTitle")}
           </h2>
           {item && (
-            <span className="truncate font-mono text-[11px] text-muted-foreground">{item.id}</span>
+            <span className={`truncate font-mono text-[11px] text-muted-foreground ${fadeTextClass}`}>{item.id}</span>
           )}
         </div>
 
@@ -112,7 +144,7 @@ const KnowledgeEditPanel = ({
             value={draft.title}
             onChange={(event) => set("title", event.target.value)}
             placeholder={t("panel.titlePlaceholder")}
-            className="h-10 rounded-[10px] border bg-background px-3 text-sm shadow-none focus-visible:border-foreground focus-visible:ring-0"
+            className={`h-10 rounded-[10px] border bg-background px-3 text-sm shadow-none focus-visible:border-foreground focus-visible:ring-0 ${fadeInputTextClass}`}
           />
         </Field>
 
@@ -121,21 +153,23 @@ const KnowledgeEditPanel = ({
             value={draft.description}
             maxLength={DESCRIPTION_MAX}
             onChange={(event) => set("description", event.target.value)}
-            className="min-h-[72px] resize-y rounded-[10px] border bg-background px-3 py-2.5 text-sm leading-normal shadow-none focus-visible:border-foreground focus-visible:ring-0"
+            className={`min-h-[72px] resize-y rounded-[10px] border bg-background px-3 py-2.5 text-sm leading-normal shadow-none focus-visible:border-foreground focus-visible:ring-0 ${fadeInputTextClass}`}
             placeholder={t("panel.descriptionPlaceholder")}
           />
-          <p className="mt-1 text-right font-mono text-[11px] text-muted-foreground">
+          <p className={`mt-1 text-right font-mono text-[11px] text-muted-foreground ${fadeTextClass}`}>
             {draft.description.length}/{DESCRIPTION_MAX}
           </p>
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("panel.category")} required>
-            <CategorySelect
-              value={draft.category}
-              categories={categories}
-              onChange={(value) => set("category", value)}
-            />
+            <div className={fadeTextClass}>
+              <CategorySelect
+                value={draft.category}
+                categories={categories}
+                onChange={(value) => set("category", value)}
+              />
+            </div>
           </Field>
 
           <Field label={t("panel.intentKey")} required>
@@ -144,7 +178,7 @@ const KnowledgeEditPanel = ({
                 value={draft.intentKey}
                 onChange={(event) => set("intentKey", event.target.value)}
                 placeholder="member.register"
-                className="h-10 rounded-[10px] border bg-background pl-3 pr-9 font-mono text-[13px] shadow-none focus-visible:border-foreground focus-visible:ring-0"
+                className={`h-10 rounded-[10px] border bg-background pl-3 pr-9 font-mono text-[13px] shadow-none focus-visible:border-foreground focus-visible:ring-0 ${fadeInputTextClass}`}
               />
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -180,19 +214,23 @@ const KnowledgeEditPanel = ({
         </div>
 
         <Field label={t("panel.keywords")}>
-          <ChipEditor
-            values={draft.keywords}
-            addLabel={t("panel.addKeyword")}
-            onChange={(next) => set("keywords", next)}
-          />
+          <div className={fadeTextClass}>
+            <ChipEditor
+              values={draft.keywords}
+              addLabel={t("panel.addKeyword")}
+              onChange={(next) => set("keywords", next)}
+            />
+          </div>
         </Field>
 
         <Field label={t("panel.examples")}>
-          <ChipEditor
-            values={draft.questionExamples}
-            addLabel={t("panel.addQuestion")}
-            onChange={(next) => set("questionExamples", next)}
-          />
+          <div className={fadeTextClass}>
+            <ChipEditor
+              values={draft.questionExamples}
+              addLabel={t("panel.addQuestion")}
+              onChange={(next) => set("questionExamples", next)}
+            />
+          </div>
         </Field>
 
         <Field label={t("panel.answer")}>
@@ -200,10 +238,10 @@ const KnowledgeEditPanel = ({
             value={draft.answer}
             maxLength={ANSWER_MAX}
             onChange={(event) => set("answer", event.target.value)}
-            className="min-h-32 resize-y rounded-[10px] border bg-background px-3 py-3 text-sm leading-relaxed shadow-none focus-visible:border-foreground focus-visible:ring-0"
+            className={`min-h-32 resize-y rounded-[10px] border bg-background px-3 py-3 text-sm leading-relaxed shadow-none focus-visible:border-foreground focus-visible:ring-0 ${fadeInputTextClass}`}
             placeholder={t("panel.answerPlaceholder")}
           />
-          <p className="mt-1 text-right font-mono text-[11px] text-muted-foreground">
+          <p className={`mt-1 text-right font-mono text-[11px] text-muted-foreground ${fadeTextClass}`}>
             {draft.answer.length}/{ANSWER_MAX}
           </p>
         </Field>
@@ -216,7 +254,7 @@ const KnowledgeEditPanel = ({
               max={100}
               value={draft.priority}
               onChange={(event) => set("priority", Number(event.target.value))}
-              className="h-10 rounded-[10px] border bg-background px-3 text-sm shadow-none focus-visible:border-foreground focus-visible:ring-0"
+              className={`h-10 rounded-[10px] border bg-background px-3 text-sm shadow-none focus-visible:border-foreground focus-visible:ring-0 ${fadeInputTextClass}`}
             />
           </Field>
 
@@ -237,7 +275,7 @@ const KnowledgeEditPanel = ({
                   }`}
                 />
               </span>
-              <span className="text-sm text-foreground">
+              <span className={`text-sm text-foreground ${fadeTextClass}`}>
                 {draft.active ? t("panel.active") : t("panel.inactive")}
               </span>
             </button>

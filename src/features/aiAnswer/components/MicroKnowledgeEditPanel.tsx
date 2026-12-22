@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Boxes, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,12 +74,42 @@ const MicroKnowledgeEditPanel = ({
 }: Props) => {
   const { t } = useTranslation("knowledge");
   const [draft, setDraft] = useState<MicroKnowledgeDraft>(emptyDraft);
+  const [textFading, setTextFading] = useState(false);
+  const prevItemIdRef = useRef<string | undefined>(item?.id);
+  const isFirstLoadRef = useRef(true);
 
-  // โหลดค่าใหม่ทุกครั้งที่สลับ entry ที่เลือก
+  // โหลดค่าใหม่ทุกครั้งที่สลับ entry โดยเฟดเฉพาะข้อความข้างใน (กรอบ/ช่อง input ไม่กระพริบ)
   useEffect(() => {
-    setDraft(item ? toDraft(item) : emptyDraft);
+    const nextDraft = item ? toDraft(item) : emptyDraft;
+    if (isFirstLoadRef.current) {
+      isFirstLoadRef.current = false;
+      prevItemIdRef.current = item?.id;
+      setDraft(nextDraft);
+      return;
+    }
+
+    if (prevItemIdRef.current === item?.id) {
+      setDraft(nextDraft);
+      return;
+    }
+
+    prevItemIdRef.current = item?.id;
+    setTextFading(true);
+    const timer = window.setTimeout(() => {
+      setDraft(nextDraft);
+      setTextFading(false);
+    }, 200);
+
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id]);
+
+  const fadeTextClass = `transition-[color,opacity] ${
+    textFading ? "duration-[180ms] ease-out opacity-0" : "duration-300 ease-out opacity-100"
+  }`;
+  const fadeInputTextClass = textFading
+    ? "!text-transparent placeholder:!text-transparent transition-colors duration-[180ms] ease-out"
+    : "transition-colors duration-300 ease-out";
 
   const set = <K extends keyof MicroKnowledgeDraft>(
     key: K,
@@ -104,7 +134,7 @@ const MicroKnowledgeEditPanel = ({
             <p className="text-sm font-semibold text-normal">
               {item ? t("micro.panel.editTitle") : t("micro.panel.newTitle")}
             </p>
-            {item && <p className="text-xs text-mini">ID: {item.id}</p>}
+            {item && <p className={`text-xs text-mini ${fadeTextClass}`}>ID: {item.id}</p>}
           </div>
         </div>
 
@@ -122,6 +152,7 @@ const MicroKnowledgeEditPanel = ({
             maxLength={255}
             onChange={(event) => set("title", event.target.value)}
             placeholder={t("micro.panel.titlePlaceholder")}
+            className={fadeInputTextClass}
           />
         </Field>
 
@@ -130,18 +161,20 @@ const MicroKnowledgeEditPanel = ({
             value={draft.description}
             maxLength={DESCRIPTION_MAX}
             onChange={(event) => set("description", event.target.value)}
-            className="min-h-20 resize-none"
+            className={`min-h-20 resize-none ${fadeInputTextClass}`}
             placeholder={t("panel.descriptionPlaceholder")}
           />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("panel.category")}>
-            <CategorySelect
-              value={draft.category}
-              categories={categories}
-              onChange={(value) => set("category", value)}
-            />
+            <div className={fadeTextClass}>
+              <CategorySelect
+                value={draft.category}
+                categories={categories}
+                onChange={(value) => set("category", value)}
+              />
+            </div>
           </Field>
 
           <Field label={t("panel.intentKey")}>
@@ -150,6 +183,7 @@ const MicroKnowledgeEditPanel = ({
               maxLength={100}
               onChange={(event) => set("intentKey", event.target.value)}
               placeholder="member.register"
+              className={fadeInputTextClass}
             />
           </Field>
         </div>
@@ -161,6 +195,7 @@ const MicroKnowledgeEditPanel = ({
               maxLength={50}
               onChange={(event) => set("entityKey", event.target.value)}
               placeholder="product_a"
+              className={fadeInputTextClass}
             />
             <p className="mt-1 text-[11px] text-mini">{t("micro.panel.entityKeyHint")}</p>
           </Field>
@@ -171,25 +206,30 @@ const MicroKnowledgeEditPanel = ({
               maxLength={50}
               onChange={(event) => set("topicKey", event.target.value)}
               placeholder="price"
+              className={fadeInputTextClass}
             />
             <p className="mt-1 text-[11px] text-mini">{t("micro.panel.topicKeyHint")}</p>
           </Field>
         </div>
 
         <Field label={t("panel.keywords")}>
-          <ChipEditor
-            values={draft.keywords}
-            addLabel={t("panel.addKeyword")}
-            onChange={(next) => set("keywords", next)}
-          />
+          <div className={fadeTextClass}>
+            <ChipEditor
+              values={draft.keywords}
+              addLabel={t("panel.addKeyword")}
+              onChange={(next) => set("keywords", next)}
+            />
+          </div>
         </Field>
 
         <Field label={t("panel.examples")}>
-          <ChipEditor
-            values={draft.questionExamples}
-            addLabel={t("panel.addQuestion")}
-            onChange={(next) => set("questionExamples", next)}
-          />
+          <div className={fadeTextClass}>
+            <ChipEditor
+              values={draft.questionExamples}
+              addLabel={t("panel.addQuestion")}
+              onChange={(next) => set("questionExamples", next)}
+            />
+          </div>
         </Field>
 
         <Field label={t("panel.answer")} required>
@@ -197,29 +237,31 @@ const MicroKnowledgeEditPanel = ({
             value={draft.answer}
             maxLength={ANSWER_MAX}
             onChange={(event) => set("answer", event.target.value)}
-            className="min-h-32 resize-none"
+            className={`min-h-32 resize-none ${fadeInputTextClass}`}
             placeholder={t("micro.panel.answerPlaceholder")}
           />
         </Field>
 
         <div className="grid grid-cols-3 gap-3">
           <Field label={t("micro.panel.language")}>
-            <Select
-              value={draft.language}
-              onValueChange={(value) => set("language", value)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {/* ค่าของ API ไม่แปล แสดงตามที่ backend เก็บ */}
-                {LANGUAGES.map((language) => (
-                  <SelectItem key={language} value={language}>
-                    {language}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className={fadeTextClass}>
+              <Select
+                value={draft.language}
+                onValueChange={(value) => set("language", value)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* ค่าของ API ไม่แปล แสดงตามที่ backend เก็บ */}
+                  {LANGUAGES.map((language) => (
+                    <SelectItem key={language} value={language}>
+                      {language}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </Field>
 
           <Field label={t("panel.priority")}>
@@ -229,6 +271,7 @@ const MicroKnowledgeEditPanel = ({
               max={100}
               value={draft.priority}
               onChange={(event) => set("priority", Number(event.target.value))}
+              className={fadeInputTextClass}
             />
           </Field>
 
@@ -249,7 +292,7 @@ const MicroKnowledgeEditPanel = ({
                   }`}
                 />
               </span>
-              <span className="text-sm text-normal">
+              <span className={`text-sm text-normal ${fadeTextClass}`}>
                 {draft.active ? t("panel.active") : t("panel.inactive")}
               </span>
             </button>

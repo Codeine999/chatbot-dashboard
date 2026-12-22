@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { motion } from "framer-motion";
+import { Loader2, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -60,8 +61,12 @@ const KnowledgeTable = ({
   const colSpan = compact ? 6 : 8;
 
   return (
-    <div className="overflow-x-auto">
-      <Table className={`border-collapse text-sm ${compact ? "min-w-[560px]" : "min-w-[860px]"}`}>
+    <div className="min-h-[560px] overflow-x-auto">
+      <Table
+        className={`w-full table-fixed border-collapse text-sm ${
+          compact ? "min-w-[560px]" : "min-w-[860px]"
+        }`}
+      >
         <TableHeader className="[&_tr]:border-b">
           <TableRow className="hover:bg-transparent">
             <TableHead className={`${thClass} w-9 pl-0`}>
@@ -72,14 +77,20 @@ const KnowledgeTable = ({
                 className={checkboxClass}
               />
             </TableHead>
-            <TableHead className={`${thClass} pl-0`}>{t("table.title")}</TableHead>
-            <TableHead className={thClass}>
+            <TableHead className={`${thClass} ${compact ? "w-[40%]" : "w-[28%]"} pl-0`}>
+              {t("table.title")}
+            </TableHead>
+            <TableHead className={`${thClass} ${compact ? "w-[25%]" : "w-[18%]"}`}>
               {t("table.category")} / {t("table.intentKey")}
             </TableHead>
-            {!compact && <TableHead className={thClass}>{t("table.keywords")}</TableHead>}
-            <TableHead className={thClass}>{t("table.priority")}</TableHead>
-            <TableHead className={thClass}>{t("table.status")}</TableHead>
-            {!compact && <TableHead className={thClass}>{t("table.updatedAt")}</TableHead>}
+            {!compact && <TableHead className={`${thClass} w-[14%]`}>{t("table.keywords")}</TableHead>}
+            <TableHead className={`${thClass} ${compact ? "w-[16%]" : "w-[12%]"}`}>
+              {t("table.priority")}
+            </TableHead>
+            <TableHead className={`${thClass} ${compact ? "w-[14%]" : "w-[11%]"}`}>
+              {t("table.status")}
+            </TableHead>
+            {!compact && <TableHead className={`${thClass} w-[12%]`}>{t("table.updatedAt")}</TableHead>}
             <TableHead className="w-10 px-0">
               <span className="sr-only">{t("table.actions")}</span>
             </TableHead>
@@ -88,9 +99,17 @@ const KnowledgeTable = ({
 
         <TableBody>
           {isLoading && (
-            <TableRow>
-              <TableCell colSpan={colSpan} className="py-10 text-center text-sm text-muted-foreground">
-                {t("table.loading")}
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={colSpan} className="py-16 text-center">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  className="inline-flex flex-col items-center gap-3 text-muted-foreground"
+                >
+                  <Loader2 className="size-6 animate-spin text-primary" />
+                  <span className="text-sm">{t("table.loading")}</span>
+                </motion.div>
               </TableCell>
             </TableRow>
           )}
@@ -138,34 +157,36 @@ const KnowledgeTable = ({
                 <p className="truncate text-[13px] text-normal">{truncate(item.description)}</p>
               </TableCell>
 
-              <TableCell className={`${tdClass} whitespace-nowrap`}>
-                <p className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+              <TableCell className={`${tdClass} overflow-hidden whitespace-nowrap`}>
+                <p className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-foreground">
                   <span
-                    className="size-[7px] rounded-sm"
+                    className="size-[7px] shrink-0 rounded-sm"
                     style={{ backgroundColor: categoryDot(item.category) }}
                   />
-                  {item.category}
+                  <span className="truncate">{item.category}</span>
                 </p>
-                <p className="mt-0.5 max-w-[170px] truncate font-mono text-xs text-muted-foreground">
+                <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
                   {item.intentKey}
                 </p>
               </TableCell>
 
               {!compact && (
-              <TableCell className={`${tdClass} whitespace-nowrap`}>
-                {item.keywords.slice(0, 1).map((keyword) => (
-                  <span
-                    key={keyword}
-                    className="rounded-md bg-muted px-2 py-0.5 text-[13px] text-foreground"
-                  >
-                    {keyword}
-                  </span>
-                ))}
-                {item.keywords.length > 1 && (
-                  <span className="ml-1 text-xs text-muted-foreground">
-                    +{item.keywords.length - 1}
-                  </span>
-                )}
+              <TableCell className={`${tdClass} overflow-hidden whitespace-nowrap`}>
+                <div className="flex min-w-0 items-center gap-1">
+                  {item.keywords.slice(0, 1).map((keyword) => (
+                    <span
+                      key={keyword}
+                      className="max-w-full truncate rounded-md bg-muted px-2 py-0.5 text-[13px] text-foreground"
+                    >
+                      {keyword}
+                    </span>
+                  ))}
+                  {item.keywords.length > 1 && (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      +{item.keywords.length - 1}
+                    </span>
+                  )}
+                </div>
               </TableCell>
               )}
 

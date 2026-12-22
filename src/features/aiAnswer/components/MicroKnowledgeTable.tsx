@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { motion } from "framer-motion";
+import { Loader2, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -53,8 +54,8 @@ const MicroKnowledgeTable = ({
   const columnCount = compact ? 11 : 12;
 
   return (
-    <div className="overflow-x-auto">
-      <Table>
+    <div className="min-h-[600px] overflow-x-auto">
+      <Table className={`w-full table-fixed ${compact ? "min-w-[980px]" : "min-w-[1120px]"}`}>
         <TableHeader>
           <TableRow>
             <TableHead className="w-10">
@@ -64,29 +65,39 @@ const MicroKnowledgeTable = ({
                 aria-label={t("table.selectAll")}
               />
             </TableHead>
-            <TableHead>{t("table.title")}</TableHead>
-            <TableHead>{t("table.category")}</TableHead>
-            <TableHead>{t("table.intentKey")}</TableHead>
-            <TableHead className="whitespace-nowrap">{t("micro.table.entityTopic")}</TableHead>
-            <TableHead>{t("table.keywords")}</TableHead>
+            <TableHead className="w-[18%]">{t("table.title")}</TableHead>
+            <TableHead className="w-[10%]">{t("table.category")}</TableHead>
+            <TableHead className="w-[11%]">{t("table.intentKey")}</TableHead>
+            <TableHead className="w-[11%] whitespace-nowrap">
+              {t("micro.table.entityTopic")}
+            </TableHead>
+            <TableHead className="w-[10%]">{t("table.keywords")}</TableHead>
             {!compact && (
-              <TableHead className="text-center whitespace-nowrap">
+              <TableHead className="w-[7%] text-center whitespace-nowrap">
                 {t("table.examples")}
               </TableHead>
             )}
-            <TableHead className="text-center">{t("micro.table.language")}</TableHead>
-            <TableHead className="text-center">{t("table.priority")}</TableHead>
-            <TableHead>{t("table.status")}</TableHead>
-            <TableHead>{t("table.updatedAt")}</TableHead>
-            <TableHead className="w-24 text-right">{t("table.actions")}</TableHead>
+            <TableHead className="w-[6%] text-center">{t("micro.table.language")}</TableHead>
+            <TableHead className="w-[6%] text-center">{t("table.priority")}</TableHead>
+            <TableHead className="w-[8%]">{t("table.status")}</TableHead>
+            <TableHead className="w-[9%]">{t("table.updatedAt")}</TableHead>
+            <TableHead className="w-14 text-right">{t("table.actions")}</TableHead>
           </TableRow>
         </TableHeader>
 
         <TableBody>
           {isLoading && (
-            <TableRow>
-              <TableCell colSpan={columnCount} className="py-10 text-center text-sm text-mini">
-                {t("micro.table.loading")}
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columnCount} className="py-16 text-center">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  className="inline-flex flex-col items-center gap-3 text-mini"
+                >
+                  <Loader2 className="size-6 animate-spin text-primary" />
+                  <span className="text-sm">{t("micro.table.loading")}</span>
+                </motion.div>
               </TableCell>
             </TableRow>
           )}
@@ -126,17 +137,17 @@ const MicroKnowledgeTable = ({
                 />
               </TableCell>
 
-              <TableCell>
-                <p className="text-sm font-medium text-normal">{item.title}</p>
-                <p className="text-xs text-mini">
+              <TableCell className="overflow-hidden">
+                <p className="truncate text-sm font-medium text-normal">{item.title}</p>
+                <p className="truncate text-xs text-mini">
                   {truncate(item.description || item.answer)}
                 </p>
               </TableCell>
 
-              <TableCell>
+              <TableCell className="overflow-hidden">
                 {item.category ? (
                   <span
-                    className={`rounded-md px-2 py-0.5 text-xs font-medium ${categoryTone(
+                    className={`inline-block max-w-full truncate rounded-md px-2 py-0.5 text-xs font-medium ${categoryTone(
                       item.category
                     )}`}
                   >
@@ -147,35 +158,35 @@ const MicroKnowledgeTable = ({
                 )}
               </TableCell>
 
-              <TableCell className="max-w-[150px] truncate text-xs text-normal">
+              <TableCell className="overflow-hidden truncate text-xs text-normal">
                 {item.intentKey || (
                   <span className="text-mini">{t("micro.table.noValue")}</span>
                 )}
               </TableCell>
 
-              <TableCell className="whitespace-nowrap text-xs">
-                <p className="text-normal">
+              <TableCell className="overflow-hidden whitespace-nowrap text-xs">
+                <p className="truncate text-normal">
                   {item.entityKey || (
                     <span className="text-mini">{t("micro.table.noValue")}</span>
                   )}
                 </p>
-                <p className="text-mini">
+                <p className="truncate text-mini">
                   {item.topicKey || t("micro.table.noValue")}
                 </p>
               </TableCell>
 
-              <TableCell>
-                <div className="flex flex-nowrap items-center gap-1">
+              <TableCell className="overflow-hidden">
+                <div className="flex min-w-0 flex-nowrap items-center gap-1">
                   {item.keywords.slice(0, 1).map((keyword) => (
                     <span
                       key={keyword}
-                      className="whitespace-nowrap rounded-md bg-hover px-1.5 py-0.5 text-xs text-normal"
+                      className="max-w-full truncate whitespace-nowrap rounded-md bg-hover px-1.5 py-0.5 text-xs text-normal"
                     >
                       {keyword}
                     </span>
                   ))}
                   {item.keywords.length > 1 && (
-                    <span className="text-xs text-mini">
+                    <span className="shrink-0 text-xs text-mini">
                       +{item.keywords.length - 1}
                     </span>
                   )}

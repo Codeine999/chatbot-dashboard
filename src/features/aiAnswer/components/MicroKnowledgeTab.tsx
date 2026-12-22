@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Boxes, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,7 @@ import {
   useMicroKnowledgeList,
   useSaveMicroKnowledge,
 } from "../hooks/useMicroKnowledge";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { SysCategory } from "../type/knowledge.type";
 import type {
   MicroKnowledgeDraft,
@@ -29,6 +31,12 @@ const PRIORITY_RANGES: Record<string, [number, number]> = {
   medium: [70, 89],
   low: [0, 69],
 };
+
+const PANEL_WIDTH = 360;
+const PANEL_GAP = 16;
+const PANEL_EASE = [0.16, 1, 0.3, 1] as const;
+const PANEL_OPEN_TRANSITION = { duration: 0.48, ease: PANEL_EASE };
+const PANEL_CLOSE_TRANSITION = { duration: 0.36, ease: PANEL_EASE };
 
 type Props = {
   categories: SysCategory[];
@@ -50,6 +58,7 @@ const MicroKnowledgeTab = ({
   onClosePanel,
 }: Props) => {
   const { t } = useTranslation("knowledge");
+  const isDesktop = useMediaQuery("(min-width: 80rem)");
   const { data, isLoading, isError, refetch } = useMicroKnowledgeList();
   const saveMicroKnowledge = useSaveMicroKnowledge();
   const deleteMicroKnowledge = useDeleteMicroKnowledge();
@@ -117,8 +126,13 @@ const MicroKnowledgeTab = ({
     );
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <Card className="flex min-w-0 flex-col p-4">
+    <div className="flex flex-col items-start xl:flex-row">
+      <motion.div
+        className="w-full min-w-0 flex-1"
+        animate={{ marginRight: isDesktop && panelOpen ? PANEL_GAP : 0 }}
+        transition={panelOpen ? PANEL_OPEN_TRANSITION : PANEL_CLOSE_TRANSITION}
+      >
+        <Card className="flex min-w-0 flex-col p-4">
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-45 flex-1">
@@ -187,7 +201,7 @@ const MicroKnowledgeTab = ({
         <div className="mt-3">
           <MicroKnowledgeTable
             items={pageItems}
-            compact={panelOpen}
+            compact={false}
             selectedIds={selectedIds}
             activeId={panelOpen ? editing?.id : undefined}
             isLoading={isLoading}
@@ -260,31 +274,42 @@ const MicroKnowledgeTab = ({
             </div>
           </div>
         </div>
-      </Card>
+        </Card>
+      </motion.div>
 
-      <div
-        className={`relative min-h-0 xl:self-stretch ${
-          panelOpen ? "h-[calc(100svh-2rem)] xl:h-auto" : "hidden xl:block"
-        }`}
-      >
-        {panelOpen ? (
-          <MicroKnowledgeEditPanel
-            item={editing}
-            categories={categories}
-            isSaving={saveMicroKnowledge.isPending}
-            onClose={onClosePanel}
-            onPublish={handlePublish}
-          />
-        ) : (
-          <Card className="absolute inset-0 flex items-center justify-center p-10 text-center">
-            <div>
-              <Boxes className="mx-auto h-8 w-8 text-mini" />
-              <p className="mt-3 text-sm text-normal">{t("micro.emptyPanel.title")}</p>
-              <p className="mt-1 text-xs text-mini">{t("micro.emptyPanel.hint")}</p>
+      <AnimatePresence initial={false}>
+        {panelOpen && (
+          <motion.div
+            key="micro-editor-panel"
+            initial={
+              isDesktop
+                ? { width: 0, opacity: 0 }
+                : { opacity: 0, y: 12 }
+            }
+            animate={
+              isDesktop
+                ? { width: PANEL_WIDTH, opacity: 1, transition: PANEL_OPEN_TRANSITION }
+                : { opacity: 1, y: 0, transition: PANEL_OPEN_TRANSITION }
+            }
+            exit={
+              isDesktop
+                ? { width: 0, opacity: 0, transition: PANEL_CLOSE_TRANSITION }
+                : { opacity: 0, y: 12, transition: PANEL_CLOSE_TRANSITION }
+            }
+            className="mt-4 w-full shrink-0 overflow-hidden xl:mt-0 xl:self-stretch"
+          >
+            <div className="relative h-[calc(100svh-2rem)] min-h-0 w-full xl:h-full xl:w-[360px]">
+              <MicroKnowledgeEditPanel
+                item={editing}
+                categories={categories}
+                isSaving={saveMicroKnowledge.isPending}
+                onClose={onClosePanel}
+                onPublish={handlePublish}
+              />
             </div>
-          </Card>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
     </div>
   );
 };
