@@ -1,6 +1,7 @@
 import { formatTime } from "@/i18n/format";
 import { formatRelativeTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { notificationPreview } from "../lib/notificationPreview";
 import type { AdminNotification } from "../types/notification.type";
 import { NotificationAvatar } from "./NotificationAvatar";
 
@@ -16,7 +17,6 @@ export const NotificationItem = ({
 }) => {
   const meta = notification.metadata;
   const title = meta?.displayName ?? notification.title;
-  const preview = meta?.lastMessage ?? notification.message ?? "";
 
   return (
     <button
@@ -42,7 +42,11 @@ export const NotificationItem = ({
               : formatRelativeTime(notification.createdAt)}
           </span>
         </div>
-        <p className="truncate text-sm text-mini">{preview}</p>
+        {notificationPreview(notification).map((line, index) => (
+          <p key={index} title={line} className="truncate text-sm text-mini">
+            {line}
+          </p>
+        ))}
       </div>
 
       <span

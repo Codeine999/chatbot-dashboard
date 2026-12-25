@@ -17,6 +17,8 @@ export type NotificationMetadata = {
   flow?: string | null;
   step?: string | null;
   status?: string | null;
+  /** What the bot could not answer, oldest first. Only with contextual fallback on. */
+  questions?: { question: string; summary?: string | null }[] | null;
 };
 
 export type AdminNotification = {
